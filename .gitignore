@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+*.apk
+*.aab
+*.apks
+scanner/tests/fixtures/*
+!scanner/tests/fixtures/.gitkeep
