@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dscan"
+version = "0.1.0"
+description = "AuditAPK scanner: facts from an Android APK"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+dscan = "dscan.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

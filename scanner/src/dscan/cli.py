@@ -1,0 +1,29 @@
+"""Command line: python -m dscan app.apk --out report.json"""
+import argparse
+import json
+import sys
+
+from .scan import ScanError, run_scan
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="dscan", description="Scan an Android APK.")
+    ap.add_argument("path", help="path to an .apk file")
+    ap.add_argument("--out", default="report.json", help="where to write the JSON (default report.json)")
+    args = ap.parse_args(argv)
+    try:
+        result = run_scan(args.path)
+    except ScanError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2)
+    d = result["dex"]
+    print(f"{result['package']} {result['version_name']}: "
+          f"{len(result['permissions'])} permissions, {d['class_count']} classes, "
+          f"{len(d['sensitive_calls'])} sensitive API groups -> {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
