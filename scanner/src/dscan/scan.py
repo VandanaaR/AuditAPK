@@ -7,6 +7,9 @@ import zipfile
 
 from .axml import parse_manifest
 from .dex import Dex
+from .mapping.data_safety import build_draft
+from .mapping.risks import find_risks
+from .mapping.sdks import match_sdks
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
 DEX_NAME = re.compile(r"^classes\d*\.dex$")
@@ -143,7 +146,7 @@ def run_scan(path):
                          if n.startswith("lib/") and n.endswith(".so") and n.count("/") >= 2})
         native_libs = sorted({os.path.basename(n) for n in z.namelist()
                               if n.startswith("lib/") and n.endswith(".so")})
-    return {
+    result = {
         "package": package,
         "version_name": root.get("versionName", ""),
         "version_code": root.get("versionCode", ""),
@@ -162,3 +165,15 @@ def run_scan(path):
             "urls_found": dex["urls"],
         },
     }
+    pkgs = set(dex["packages"])
+    for names in comps.values():
+        pkgs.update(n.rsplit(".", 1)[0] for n in names if "." in n)
+    kb = load_json("sdk_kb.json")
+    matched, possible = match_sdks(sorted(pkgs), kb)
+    result["sdks_matched"] = matched
+    result["sdks_possible"] = possible
+    result["data_safety"] = build_draft(result, matched, load_json("permission_map.json"),
+                                        load_json("play_taxonomy.json"))
+    result["risks"] = find_risks(result, matched, possible)
+    return result
+

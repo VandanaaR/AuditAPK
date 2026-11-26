@@ -1,0 +1,22 @@
+{
+  "source_url": "https://support.google.com/googleplay/android-developer/answer/10787469",
+  "last_verified": "2026-11-13",
+  "note": "Data types and purposes as named in Google Play's Data safety help page. Re-check when Google changes the form.",
+  "categories": {
+    "Location": ["Approximate location", "Precise location"],
+    "Personal info": ["Name", "Email address", "User IDs", "Address", "Phone number", "Race and ethnicity", "Political or religious beliefs", "Sexual orientation", "Other info"],
+    "Financial info": ["User payment info", "Purchase history", "Credit score", "Other financial info"],
+    "Health and fitness": ["Health info", "Fitness info"],
+    "Messages": ["Emails", "SMS or MMS", "Other in-app messages"],
+    "Photos and videos": ["Photos", "Videos"],
+    "Audio files": ["Voice or sound recordings", "Music files", "Other audio files"],
+    "Files and docs": ["Files and docs"],
+    "Calendar": ["Calendar events"],
+    "Contacts": ["Contacts"],
+    "App activity": ["App interactions", "In-app search history", "Installed apps", "Other user-generated content", "Other actions"],
+    "Web browsing": ["Web browsing history"],
+    "App info and performance": ["Crash logs", "Diagnostics", "Other app performance data"],
+    "Device or other IDs": ["Device or other IDs"]
+  },
+  "purposes": ["App functionality", "Analytics", "Developer communications", "Advertising or marketing", "Fraud prevention, security, and compliance", "Personalization", "Account management"]
+}

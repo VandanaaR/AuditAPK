@@ -6,7 +6,7 @@ Scan your APK or AAB before release and get a draft Google Play Data Safety form
 
 ## Status
 
-Phase 1: command-line scanner works on APKs (see scanner/README.md). Phase 2 (SDK knowledge base, Data Safety draft) is next.
+Phase 2: scanner plus SDK knowledge base and draft Data Safety report (see scanner/README.md). The upload website is next.
 
 ## Layout
 

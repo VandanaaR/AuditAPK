@@ -1,4 +1,4 @@
-# dscan: AuditAPK scanner (Phase 1)
+# dscan: AuditAPK scanner (Phases 1-2)
 
 Reads an Android APK and reports facts: permissions, components, library prefixes,
 sensitive API calls (with the class that calls each one), network settings and URLs.
@@ -12,6 +12,23 @@ python3 -m dscan path/to/app.apk --out report.json
 ```
 
 Or install the `dscan` command: `pip install -e .` then `dscan app.apk`.
+
+## Draft Data Safety report (Phase 2)
+
+```bash
+python3 -m dscan app.apk --out report.json --md report.md
+```
+
+`report.md` has risk flags, the SDKs found, a draft Data safety table with evidence, and the
+items that need your decision. It is a DRAFT for human review, never a compliance certificate.
+
+- `data/sdk_kb.json`: SDK knowledge base. Every verified entry cites an official vendor page and
+  the date it was read. `status: unverified` SDKs are listed but make no claims about data.
+- `data/permission_map.json`: permission to Play data type (capability only, low confidence).
+- `data/play_taxonomy.json`: the Play data types and purposes, from Google's Data safety help page.
+- Play types in the knowledge base are AuditAPK's interpretation: the vendor pages do not assign them.
+  `null` means "no clear Play type, you decide".
+- Re-verify knowledge-base entries every quarter, and add one entry at a time with a source.
 
 ## Test
 

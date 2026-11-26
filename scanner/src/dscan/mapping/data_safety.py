@@ -1,0 +1,93 @@
+"""Build a DRAFT Data Safety sheet from scan evidence. Never says 'compliant'."""
+
+FRAMEWORK_PREFIXES = ("androidx.", "android.", "kotlin.", "kotlinx.", "java.", "javax.")
+LEVEL_RANK = {"low": 0, "medium": 1, "high": 2}
+STATUS = {
+    "high": "Likely collected",
+    "medium": "Possibly collected (depends on how your app uses it)",
+    "low": "Capability only: a permission, not evidence of collection",
+}
+NOT_DETECTED_NOTE = ("Nothing detected. A static scan cannot see data collected by your own servers, "
+                     "data users type in, or code loaded at run time.")
+
+
+def _type_index(taxonomy):
+    return {t: cat for cat, types in taxonomy["categories"].items() for t in types}
+
+
+def build_draft(result, sdks_matched, perm_map, taxonomy):
+    type_cat = _type_index(taxonomy)
+    rows, unmapped, review = {}, [], []
+
+    def add(play_type, level, kind, source, detail, condition=None, purposes=()):
+        row = rows.setdefault(play_type, {
+            "category": type_cat.get(play_type, "Other"), "type": play_type, "level": "low",
+            "evidence": [], "suggested_purposes": [], "sdks": []})
+        row["evidence"].append({"kind": kind, "source": source, "detail": detail,
+                                "condition": condition, "level": level})
+        if LEVEL_RANK[level] > LEVEL_RANK[row["level"]]:
+            row["level"] = level
+        for p in purposes:
+            if p not in row["suggested_purposes"]:
+                row["suggested_purposes"].append(p)
+        if kind == "sdk" and source not in row["sdks"]:
+            row["sdks"].append(source)
+
+    # 1. SDKs with a verified vendor disclosure
+    for m in sdks_matched:
+        e = m["entry"]
+        if m["status"] != "verified":
+            review.append({"sdk": m["name"],
+                           "text": e.get("notes") or "Detected, but AuditAPK has not verified what it collects."})
+            continue
+        for d in e["data"]:
+            level = "high" if d["condition"] == "automatic" else "medium"
+            if d["play_type"] is None:
+                unmapped.append({"sdk": m["name"], "detail": d["detail"], "condition": d["condition"]})
+            else:
+                add(d["play_type"], level, "sdk", m["name"], d["detail"], d["condition"],
+                    e.get("suggested_purposes", ()))
+
+    # 2. Sensitive API calls (library-only noise stays out of the draft)
+    for c in result["dex"]["sensitive_calls"]:
+        if c["called_by"] == "framework library only":
+            continue
+        non_framework = [x for x in c["library_callers"] if not x.startswith(FRAMEWORK_PREFIXES)]
+        who = (c["app_callers"] or non_framework or c["library_callers"] or ["unknown"])[0]
+        add(c["data_type"], c["confidence"], "api", f"{c['rule']} called by {who}",
+            c.get("note", ""), None)
+
+    # 3. Permissions: capability only
+    for p in result["permissions"]:
+        pm = perm_map.get(p)
+        if pm and not p.startswith("_"):
+            add(pm["play_type"], "low", "permission", p, "Permission declared in the manifest")
+
+    detected = []
+    for cat, types in taxonomy["categories"].items():
+        for t in types:
+            if t in rows:
+                r = rows[t]
+                r["status"] = STATUS[r["level"]]
+                detected.append(r)
+    not_detected = [t for types in taxonomy["categories"].values() for t in types if t not in rows]
+
+    net = result["network"]
+    if net.get("uses_cleartext_traffic") == "true":
+        enc = "No: the app allows unencrypted HTTP traffic."
+    else:
+        enc = ("Not determined. " +
+               ("Google SDKs say their own traffic is encrypted, but your app's own servers must also use HTTPS."
+                if any(m["entry"].get("vendor") == "Google" and m["status"] == "verified" for m in sdks_matched)
+                else "Check that every server your app talks to uses HTTPS."))
+    return {
+        "disclaimer": "DRAFT for human review. Not a compliance certificate. You are responsible "
+                      "for the final Data safety declaration.",
+        "detected": detected,
+        "needs_your_decision": unmapped,
+        "needs_review": review,
+        "not_detected": not_detected,
+        "not_detected_note": NOT_DETECTED_NOTE,
+        "encryption_in_transit": enc,
+        "purposes_note": "Suggested purposes are AuditAPK's reading of each vendor's stated purpose. Confirm them.",
+    }

@@ -10,6 +10,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="dscan", description="Scan an Android APK.")
     ap.add_argument("path", help="path to an .apk file")
     ap.add_argument("--out", default="report.json", help="where to write the JSON (default report.json)")
+    ap.add_argument("--md", help="also write a Markdown report to this path")
     args = ap.parse_args(argv)
     try:
         result = run_scan(args.path)
@@ -18,6 +19,10 @@ def main(argv=None):
         return 2
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
+    if args.md:
+        from .report.markdown import render
+        with open(args.md, "w", encoding="utf-8") as f:
+            f.write(render(result))
     d = result["dex"]
     print(f"{result['package']} {result['version_name']}: "
           f"{len(result['permissions'])} permissions, {d['class_count']} classes, "

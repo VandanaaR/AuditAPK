@@ -1,0 +1,41 @@
+"""Plain-text (Markdown) report for a scan result."""
+
+
+def render(result):
+    ds = result["data_safety"]
+    out = [f"# AuditAPK report: {result['package']} {result['version_name']}", "",
+           f"> {ds['disclaimer']}", "",
+           f"Target SDK {result['target_sdk']}, minimum SDK {result['min_sdk']}.", ""]
+
+    out += ["## Risk flags", ""]
+    out += [f"- **{r['level'].upper()}**: {r['text']}" for r in result["risks"]] or ["- None found."]
+
+    out += ["", "## SDKs found", ""]
+    for m in result["sdks_matched"]:
+        tag = "" if m["status"] == "verified" else " (NOT VERIFIED)"
+        out.append(f"- **{m['name']}**{tag}: {', '.join(m['matched_packages'][:3])}")
+    for p in result["sdks_possible"]:
+        out.append(f"- Possible: {p['name']} ({', '.join(p['matched_packages'][:2])})")
+    if not result["sdks_matched"] and not result["sdks_possible"]:
+        out.append("- No SDKs from the knowledge base were found.")
+
+    out += ["", "## Draft Data safety sheet", "",
+            "| Category | Data type | Status | Suggested purposes | Evidence |", "| --- | --- | --- | --- | --- |"]
+    for r in ds["detected"]:
+        ev = "; ".join(f"{e['source']}" + (f" ({e['condition']})" if e["condition"] else "")
+                       for e in r["evidence"][:3])
+        out.append(f"| {r['category']} | {r['type']} | {r['status']} | "
+                   f"{', '.join(r['suggested_purposes']) or '-'} | {ev} |")
+    if not ds["detected"]:
+        out.append("| - | - | Nothing detected | - | - |")
+
+    if ds["needs_your_decision"]:
+        out += ["", "### Needs your decision (no clear Play data type)", ""]
+        out += [f"- {u['sdk']}: {u['detail']} ({u['condition']})" for u in ds["needs_your_decision"]]
+    if ds["needs_review"]:
+        out += ["", "### Needs review", ""] + [f"- {n['sdk']}: {n['text']}" for n in ds["needs_review"]]
+
+    out += ["", f"**Encrypted in transit:** {ds['encryption_in_transit']}", "",
+            f"**Not detected ({len(ds['not_detected'])} data types):** {ds['not_detected_note']}", "",
+            f"_{ds['purposes_note']}_", ""]
+    return "\n".join(out)

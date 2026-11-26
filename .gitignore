@@ -11,3 +11,10 @@ node_modules/
 *.apks
 scanner/tests/fixtures/*
 !scanner/tests/fixtures/.gitkeep
+
+# scan output (can contain app details)
+scanner/report.json
+scanner/report.md
+report.json
+report.md
+*.report.json
