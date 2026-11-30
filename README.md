@@ -6,12 +6,12 @@ Scan your APK or AAB before release and get a draft Google Play Data Safety form
 
 ## Status
 
-Phase 2: scanner plus SDK knowledge base and draft Data Safety report (see scanner/README.md). The upload website is next.
+Phase 2: scanner plus SDK knowledge base and draft Data Safety report (see scanner/README.md). The local upload website is in api/ (see api/README.md).
 
 ## Layout
 
 - `scanner/`: core Python package (Phases 1-2)
-- `api/`: FastAPI wrapper (Phase 3)
+- `api/`: local upload website (`python api/server.py`), later the hosted API (Phase 3)
 - `web/`: Next.js app (Phases 4-5)
 - `sample-app/`: Android Studio project used as ground truth
 - `docs/`: terms draft, outreach, feedback log
