@@ -161,3 +161,102 @@ class TestSampleApp:
     def test_risks(self, r):
         rules = {x["rule"] for x in r["risks"]}
         assert {"debuggable", "ads_sdk", "unverified_sdk"} <= rules
+
+
+# ---------------- Round 3: lessons from webgpt, geminiassist, pennywise ----------------
+from dscan.analyze import analyze, is_obfuscated
+
+WEBGPT = os.path.join(FIX, "webgpt.apk")          # org.webgpt.app 6.30 (WebView wrapper, minified)
+GEMINI = os.path.join(FIX, "geminiassist.apk")    # io.github.acidefluorhydrique.geminiassist 1.5
+
+
+def test_every_api_rule_maps_to_a_real_play_type():
+    """Regression: 9 rules used category names ('Location') and their hits were silently dropped."""
+    types = {t for ts in _taxonomy()["categories"].values() for t in ts}
+    with open(os.path.join(DATA_DIR, "api_map.json"), encoding="utf-8") as f:
+        rules = json.load(f)
+    ids = [r["id"] for r in rules]
+    assert len(ids) == len(set(ids))
+    for r in rules:
+        assert r["play_type"] is None or r["play_type"] in types, r["id"]
+        alt = r.get("play_type_if_missing")
+        assert alt is None or alt["play_type"] in types, r["id"]
+
+
+@pytest.mark.parametrize("name,expected", [
+    ("i.z", True), ("ic7", True), ("m4b", True), ("a0.b", True), ("m28$a", True), ("io", True),
+    ("com.google.firebase.auth", False), ("okhttp3.internal", False), ("androidx.core.app", False),
+    ("io.ktor.client", False), ("dev.whyoleg.cryptography", False), ("coil3.target", False),
+    ("org.webgpt.app", False), ("kotlinx.coroutines", False)])
+def test_is_obfuscated(name, expected):
+    assert is_obfuscated(name) is expected
+
+
+def _synthetic(perms, caller, rule="location_manager"):
+    """A minimal raw result: one sensitive API hit from `caller`, nothing else."""
+    return {
+        "package": "com.example.app", "version_name": "1", "version_code": "1", "min_sdk": "21",
+        "target_sdk": "34", "permissions": perms, "components": {},
+        "dex": {"class_count": 1, "package_count": 1, "packages": ["com.example.app"],
+                "library_prefixes": [], "urls": [],
+                "sensitive_calls": [{"rule": rule, "methods": ["x"], "app_callers": [], "library_callers": [caller]}]},
+        "network": {"urls_found": [], "uses_cleartext_traffic": None, "debuggable": None, "allow_backup": None},
+        "native_abis": [], "native_libs": []}
+
+
+def _types(r):
+    return {row["type"]: row["level"] for row in r["data_safety"]["detected"]}
+
+
+def test_location_call_reaches_the_draft_with_the_right_type():
+    r = analyze(_synthetic(["android.permission.ACCESS_FINE_LOCATION"], "com.vendor.locsdk.Tracker"))
+    assert _types(r).get("Precise location") == "high"
+    r = analyze(_synthetic(["android.permission.ACCESS_COARSE_LOCATION"], "com.vendor.locsdk.Tracker"))
+    assert _types(r).get("Approximate location") == "high"
+
+
+def test_call_without_the_required_permission_is_not_counted():
+    r = analyze(_synthetic([], "com.vendor.locsdk.Tracker"))
+    assert "Precise location" not in _types(r) and "Approximate location" not in _types(r)
+    assert r["dex"]["sensitive_calls"][0]["blocked_by_missing_permission"] is True
+
+
+def test_obfuscated_caller_goes_to_review_not_to_the_draft():
+    r = analyze(_synthetic(["android.permission.ACCESS_FINE_LOCATION"], "k40"))
+    assert _types(r).get("Precise location") == "low"        # only the permission row; the call did not raise it
+    assert any("k40" in n["text"] for n in r["data_safety"]["needs_review"])
+
+
+def test_no_play_type_means_needs_your_decision_not_dropped():
+    r = analyze(_synthetic([], "com.vendor.clip.Reader", rule="clipboard_read"))
+    assert any("clipboard_read" in u["sdk"] for u in r["data_safety"]["needs_your_decision"])
+
+
+@pytest.mark.skipif(not (os.path.exists(WEBGPT) and os.path.exists(GEMINI)), reason="webgpt/gemini fixtures missing")
+class TestWebViewApps:
+    @pytest.fixture(scope="class")
+    def both(self):
+        return run_scan(WEBGPT), run_scan(GEMINI)
+
+    def test_minified_is_flagged(self, both):
+        for r in both:
+            assert r["minified"]["is_minified"] is True
+            assert "minified" in {x["rule"] for x in r["risks"]}
+
+    def test_webview_is_flagged_with_the_site(self, both):
+        web, gem = both
+        assert "webview" in {x["rule"] for x in web["risks"]}
+        assert "webview" in {x["rule"] for x in gem["risks"]}
+        assert "chatgpt.com" in next(x["text"] for x in web["risks"] if x["rule"] == "webview")
+        assert "gemini.google.com" in next(x["text"] for x in gem["risks"] if x["rule"] == "webview")
+
+    def test_permissions_only_in_draft(self, both):
+        web, gem = both
+        assert set(_types(web)) == {"Photos", "Voice or sound recordings", "Files and docs"}
+        assert set(_types(gem)) == {"Voice or sound recordings", "Files and docs"}
+        assert all(level == "low" for level in _types(web).values())
+
+    def test_androidx_noise_is_not_counted(self, both):
+        web, _ = both
+        assert "Precise location" not in _types(web)
+        assert any(n["sdk"] == "Obfuscated code" for n in web["data_safety"]["needs_review"])  # clipboard

@@ -20,6 +20,10 @@ def build_draft(result, sdks_matched, perm_map, taxonomy):
     rows, unmapped, review = {}, [], []
 
     def add(play_type, level, kind, source, detail, condition=None, purposes=()):
+        if play_type not in type_cat:       # never drop evidence silently
+            unmapped.append({"sdk": source, "detail": f"{detail} (unrecognised Play data type: {play_type})",
+                             "condition": condition or "detected in code"})
+            return
         row = rows.setdefault(play_type, {
             "category": type_cat.get(play_type, "Other"), "type": play_type, "level": "low",
             "evidence": [], "suggested_purposes": [], "sdks": []})
@@ -48,14 +52,28 @@ def build_draft(result, sdks_matched, perm_map, taxonomy):
                 add(d["play_type"], level, "sdk", m["name"], d["detail"], d["condition"],
                     e.get("suggested_purposes", ()))
 
-    # 2. Sensitive API calls (library-only noise stays out of the draft)
+    # 2. Sensitive API calls
+    obfuscated = {}
     for c in result["dex"]["sensitive_calls"]:
-        if c["called_by"] == "framework library only":
-            continue
+        if c["called_by"] == "framework library only" or c.get("behavior"):
+            continue                       # androidx noise, or a behaviour (WebView) handled in risks
+        if c["blocked_by_missing_permission"]:
+            continue                       # the app does not hold the permission this API needs
         non_framework = [x for x in c["library_callers"] if not x.startswith(FRAMEWORK_PREFIXES)]
         who = (c["app_callers"] or non_framework or c["library_callers"] or ["unknown"])[0]
-        add(c["data_type"], c["confidence"], "api", f"{c['rule']} called by {who}",
-            c.get("note", ""), None)
+        if c["called_by"].startswith("obfuscated"):
+            obfuscated.setdefault(c["rule"], (c.get("note", ""), who))
+            continue
+        if c["play_type"] is None:
+            unmapped.append({"sdk": f"API call {c['rule']} from {who}",
+                             "detail": (c.get("note") or c["rule"]) + " (no clear Play data type)",
+                             "condition": "detected in code"})
+            continue
+        add(c["play_type"], c["confidence"], "api", f"{c['rule']} called by {who}", c.get("note", ""), None)
+    for rule_id, (note, who) in sorted(obfuscated.items()):
+        review.append({"sdk": "Obfuscated code",
+                       "text": f"{rule_id} ({note}) is referenced from obfuscated class {who}. AuditAPK cannot "
+                               "tell whether this is your code or a library, so it is not counted."})
 
     # 3. Permissions: capability only
     for p in result["permissions"]:

@@ -127,7 +127,7 @@ def test_clean_app_page_shows_nothing_detected(srv):
     _, _, page = request(srv, "GET", h["Location"])
     text = page.decode()
     assert "org.codeberg.scovillo.bubble" in text and "Nothing detected" in text
-    assert "No SDKs from the knowledge base were found" in text
+    assert "None recognised from AuditAPK" in text
 
 
 def test_untrusted_apk_text_is_escaped():
@@ -139,6 +139,8 @@ def test_untrusted_apk_text_is_escaped():
         "dex": {"library_prefixes": [{"prefix": evil, "classes": 1}],
                 "sensitive_calls": [{"rule": evil, "data_type": evil, "called_by": evil, "confidence": evil}]},
         "network": {"urls_found": [evil], "uses_cleartext_traffic": None, "debuggable": None, "allow_backup": None},
+        "minified": {"is_minified": True, "obfuscated_packages": 1, "total_packages": 1, "ratio": 1.0},
+        "other_libraries": [{"root": evil, "packages": 1}],
         "sdks_matched": [{"id": "x", "name": evil, "status": "verified", "matched_packages": [evil],
                           "entry": {"source_url": "https://example.com/'><script>1</script>", "last_verified": evil}}],
         "sdks_possible": [{"id": "y", "name": evil, "matched_packages": [evil], "reason": evil}],

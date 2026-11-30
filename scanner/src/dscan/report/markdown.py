@@ -17,7 +17,11 @@ def render(result):
     for p in result["sdks_possible"]:
         out.append(f"- Possible: {p['name']} ({', '.join(p['matched_packages'][:2])})")
     if not result["sdks_matched"] and not result["sdks_possible"]:
-        out.append("- No SDKs from the knowledge base were found.")
+        out.append("- None recognised from AuditAPK's knowledge base."
+                   + (" This build is minified, so detection is limited." if result["minified"]["is_minified"] else ""))
+    if result["other_libraries"]:
+        out += ["", "### Other libraries detected (not in the knowledge base, not checked)", ""]
+        out += [f"- `{o['root']}` ({o['packages']} packages)" for o in result["other_libraries"][:15]]
 
     out += ["", "## Draft Data safety sheet", "",
             "| Category | Data type | Status | Suggested purposes | Evidence |", "| --- | --- | --- | --- | --- |"]

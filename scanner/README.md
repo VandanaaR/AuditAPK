@@ -30,6 +30,16 @@ items that need your decision. It is a DRAFT for human review, never a complianc
   `null` means "no clear Play type, you decide".
 - Re-verify knowledge-base entries every quarter, and add one entry at a time with a source.
 
+## What the report can and cannot see
+
+- **Minified builds** (R8/ProGuard) rename classes to `a`, `b`, `i.z`. AuditAPK flags this and says that
+  "no SDKs found" does not mean none exist. Scan a debug or unminified build for a fuller list.
+- **API calls from obfuscated classes** go to "Needs review", because it cannot tell your code from a library.
+- **API calls without the permission they need** (for example location without a location permission) are not counted.
+- **WebView apps** are flagged: the websites they open collect data that a static scan cannot see.
+- **Other libraries** not in the knowledge base are listed by name but not checked.
+- `dscan.analyze.analyze(json)` re-runs the conclusions on an old report JSON, no APK needed.
+
 ## Test
 
 ```bash

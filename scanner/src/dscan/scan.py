@@ -7,16 +7,12 @@ import zipfile
 
 from .axml import parse_manifest
 from .dex import Dex
-from .mapping.data_safety import build_draft
-from .mapping.risks import find_risks
-from .mapping.sdks import match_sdks
+from .analyze import analyze
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
 DEX_NAME = re.compile(r"^classes\d*\.dex$")
 URL_RE = re.compile(r"^https?://[\w.-]+(:\d+)?(/\S*)?$")
 MAX_URLS = 200
-# Standard platform libraries that mention many sensitive APIs without the app using them.
-FRAMEWORK_PREFIXES = ("androidx.", "android.", "kotlin.", "kotlinx.", "java.", "javax.")
 
 
 class ScanError(Exception):
@@ -98,9 +94,7 @@ def _dex_facts(z, own_package, api_rules):
         for midx, callers in dex.callers_of(set(wanted)).items():
             rule, meth = wanted[midx]
             hit = calls.setdefault(rule["id"], {
-                "rule": rule["id"], "data_type": rule["data_type"],
-                "confidence": rule["confidence"], "note": rule.get("note", ""),
-                "methods": set(), "app_callers": set(), "library_callers": set()})
+                "rule": rule["id"], "methods": set(), "app_callers": set(), "library_callers": set()})
             hit["methods"].add(meth)
             for c in callers:
                 dotted = c[1:-1].replace("/", ".")
@@ -117,13 +111,6 @@ def _dex_facts(z, own_package, api_rules):
         hit["methods"] = sorted(hit["methods"])
         hit["app_callers"] = sorted(hit["app_callers"])[:20]
         hit["library_callers"] = sorted(hit["library_callers"])[:20]
-        only_framework = (not hit["app_callers"] and hit["library_callers"] and
-                          all(c.startswith(FRAMEWORK_PREFIXES) for c in hit["library_callers"]))
-        hit["called_by"] = ("framework library only" if only_framework else
-                            "app" if hit["app_callers"] and not hit["library_callers"] else
-                            "app and library" if hit["app_callers"] else "third-party library")
-        if only_framework:
-            hit["confidence"] = "low"
         sensitive.append(hit)
     return {
         "class_count": class_count,
@@ -165,15 +152,4 @@ def run_scan(path):
             "urls_found": dex["urls"],
         },
     }
-    pkgs = set(dex["packages"])
-    for names in comps.values():
-        pkgs.update(n.rsplit(".", 1)[0] for n in names if "." in n)
-    kb = load_json("sdk_kb.json")
-    matched, possible = match_sdks(sorted(pkgs), kb)
-    result["sdks_matched"] = matched
-    result["sdks_possible"] = possible
-    result["data_safety"] = build_draft(result, matched, load_json("permission_map.json"),
-                                        load_json("play_taxonomy.json"))
-    result["risks"] = find_risks(result, matched, possible)
-    return result
-
+    return analyze(result)

@@ -128,8 +128,15 @@ def report_page(rid, r):
     for p in r["sdks_possible"]:
         sdk_rows.append([f"<b>{_e(p['name'])}</b>", _badge("info", "Possible"),
                          "<br>".join(f"<code>{_e(x)}</code>" for x in p["matched_packages"][:2]), "-"])
+    mini = r["minified"]["is_minified"]
     sdks = _table(["SDK", "Status", "Found in", "Source"], sdk_rows) if sdk_rows else \
-        "<p class=mute>No SDKs from the knowledge base were found.</p>"
+        ("<p class=mute>None recognised from AuditAPK's knowledge base." +
+         (" <b>This build is minified, so detection is limited.</b>" if mini else "") + "</p>")
+    if r["other_libraries"]:
+        sdks += ("<details open><summary>Other libraries detected (" + str(len(r["other_libraries"])) +
+                 ") - not in the knowledge base, not checked</summary><ul class=flat>" + "".join(
+                     f"<li><code>{_e(o['root'])}</code> <span class=mute>({int(o['packages'])} packages)</span></li>"
+                     for o in r["other_libraries"][:15]) + "</ul></details>")
 
     ds_rows = []
     for row in ds["detected"]:

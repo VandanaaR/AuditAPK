@@ -12,6 +12,22 @@ def find_risks(result, sdks_matched, sdks_possible):
     if net.get("uses_cleartext_traffic") == "true":
         risks.append({"level": "high", "rule": "cleartext",
                       "text": "The app explicitly allows unencrypted HTTP traffic."})
+    mini = result.get("minified", {})
+    if mini.get("is_minified"):
+        risks.append({"level": "medium", "rule": "minified",
+                      "text": f"This build is minified: {mini['obfuscated_packages']} of {mini['total_packages']} "
+                              "package names are renamed (a, b, c...). SDK detection is limited, so 'no SDKs found' "
+                              "does NOT mean none are present. Scan a debug or unminified build of the same app "
+                              "for a fuller list."})
+    wv = [c for c in result["dex"]["sensitive_calls"] if c.get("behavior") == "webview"
+          and c["called_by"] != "framework library only"]
+    if wv:
+        sites = [u for u in result["network"]["urls_found"]
+                 if u.startswith("https://") and "schemas.android.com" not in u][:4]
+        risks.append({"level": "info", "rule": "webview",
+                      "text": "The app loads web content in a WebView. Data handled by the websites it opens is not "
+                              "visible to a static scan. Sites referenced in the code include: "
+                              + (", ".join(sites) or "none found") + ". Check what those sites collect."})
     for m in sdks_matched:
         if m["status"] != "verified":
             risks.append({"level": "medium", "rule": "unverified_sdk",
