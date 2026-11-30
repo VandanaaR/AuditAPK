@@ -2,171 +2,441 @@
   "_note": "Every verified entry cites an official vendor page and the date it was read. 'play_type' is AuditAPK's interpretation: the vendor pages do not assign Play types, so null means 'no clear Play type, developer decides'. Re-verify entries every quarter.",
   "sdks": [
     {
-      "id": "firebase_auth", "name": "Firebase Authentication", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.auth"],
+      "id": "firebase_auth",
+      "name": "Firebase Authentication",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.auth"
+      ],
       "vendor_purpose": "Enabling authentication and account management",
-      "suggested_purposes": ["Account management", "Fraud prevention, security, and compliance"],
+      "suggested_purposes": [
+        "Account management",
+        "Fraud prevention, security, and compliance"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors that provide Firebase services or as you instruct.",
       "data": [
-        {"play_type": "Email address", "category": "Personal info", "condition": "depends on usage", "detail": "Email address, if you use email sign-in"},
-        {"play_type": "Phone number", "category": "Personal info", "condition": "depends on usage", "detail": "Phone number, if you use phone sign-in"},
-        {"play_type": "Name", "category": "Personal info", "condition": "depends on usage", "detail": "Display name, if set"},
-        {"play_type": "User IDs", "category": "Personal info", "condition": "depends on usage", "detail": "Unique Firebase Authentication identifier"},
-        {"play_type": null, "condition": "automatic", "detail": "IP address, collected for security and abuse prevention during sign-up and sign-in (no dedicated Play type)"}
+        {
+          "play_type": "Email address",
+          "category": "Personal info",
+          "condition": "depends on usage",
+          "detail": "Email address, if you use email sign-in"
+        },
+        {
+          "play_type": "Phone number",
+          "category": "Personal info",
+          "condition": "depends on usage",
+          "detail": "Phone number, if you use phone sign-in"
+        },
+        {
+          "play_type": "Name",
+          "category": "Personal info",
+          "condition": "depends on usage",
+          "detail": "Display name, if set"
+        },
+        {
+          "play_type": "User IDs",
+          "category": "Personal info",
+          "condition": "depends on usage",
+          "detail": "Unique Firebase Authentication identifier"
+        },
+        {
+          "play_type": null,
+          "condition": "automatic",
+          "detail": "IP address, collected for security and abuse prevention during sign-up and sign-in (no dedicated Play type)"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_firestore", "name": "Cloud Firestore", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.firestore"],
+      "id": "firebase_firestore",
+      "name": "Cloud Firestore",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.firestore"
+      ],
       "vendor_purpose": "Storing and syncing the data your app defines",
-      "suggested_purposes": ["App functionality"],
+      "suggested_purposes": [
+        "App functionality"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": null, "condition": "depends on usage", "detail": "Whatever end-user data your app writes to Firestore. Check your own collections."},
-        {"play_type": "User IDs", "condition": "depends on usage", "category": "Personal info", "detail": "Firebase Authentication user ID is sent with requests when a user is signed in"}
+        {
+          "play_type": null,
+          "condition": "depends on usage",
+          "detail": "Whatever end-user data your app writes to Firestore. Check your own collections."
+        },
+        {
+          "play_type": "User IDs",
+          "condition": "depends on usage",
+          "category": "Personal info",
+          "detail": "Firebase Authentication user ID is sent with requests when a user is signed in"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_analytics", "name": "Google Analytics for Firebase", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.analytics"],
-      "weak_prefixes": ["com.google.android.gms.measurement"],
+      "id": "firebase_analytics",
+      "name": "Google Analytics for Firebase",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.analytics"
+      ],
+      "weak_prefixes": [
+        "com.google.android.gms.measurement"
+      ],
       "vendor_purpose": "Computing user metrics; reporting and analysis",
-      "suggested_purposes": ["Analytics"],
+      "suggested_purposes": [
+        "Analytics"
+      ],
       "sharing_note": "The vendor page does not split collected from shared. Settings such as Google Signals, Ads linking and data sharing change what is shared.",
       "data": [
-        {"play_type": "Device or other IDs", "category": "Device or other IDs", "condition": "automatic", "detail": "App-instance ID (not tied to a user ID by default)"},
-        {"play_type": "Device or other IDs", "category": "Device or other IDs", "condition": "automatic", "detail": "Android advertising ID (can be turned off in Analytics configuration)"},
-        {"play_type": "Approximate location", "category": "Location", "condition": "automatic", "detail": "Masked IP address used to derive coarse location"},
-        {"play_type": "App interactions", "category": "App activity", "condition": "automatic", "detail": "Screen views, sessions and lifecycle events"},
-        {"play_type": "Purchase history", "category": "Financial info", "condition": "automatic", "detail": "In-app purchase and subscription events with product ID and price"},
-        {"play_type": "User IDs", "category": "Personal info", "condition": "depends on usage", "detail": "User-ID, if your code sets one"}
+        {
+          "play_type": "Device or other IDs",
+          "category": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "App-instance ID (not tied to a user ID by default)"
+        },
+        {
+          "play_type": "Device or other IDs",
+          "category": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "Android advertising ID (can be turned off in Analytics configuration)"
+        },
+        {
+          "play_type": "Approximate location",
+          "category": "Location",
+          "condition": "automatic",
+          "detail": "Masked IP address used to derive coarse location"
+        },
+        {
+          "play_type": "App interactions",
+          "category": "App activity",
+          "condition": "automatic",
+          "detail": "Screen views, sessions and lifecycle events"
+        },
+        {
+          "play_type": "Purchase history",
+          "category": "Financial info",
+          "condition": "automatic",
+          "detail": "In-app purchase and subscription events with product ID and price"
+        },
+        {
+          "play_type": "User IDs",
+          "category": "Personal info",
+          "condition": "depends on usage",
+          "detail": "User-ID, if your code sets one"
+        }
       ],
-      "source_url": "https://support.google.com/analytics/answer/11582702", "last_verified": "2026-11-13",
+      "source_url": "https://support.google.com/analytics/answer/11582702",
+      "last_verified": "2026-11-13",
       "notes": "Packages named com.google.android.gms.measurement also ship with the AdMob SDK, so they alone only suggest Analytics."
     },
     {
-      "id": "firebase_crashlytics", "name": "Firebase Crashlytics", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.crashlytics"],
+      "id": "firebase_crashlytics",
+      "name": "Firebase Crashlytics",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.crashlytics"
+      ],
       "vendor_purpose": "Crash reporting and crash management",
-      "suggested_purposes": ["Analytics", "App functionality"],
+      "suggested_purposes": [
+        "Analytics",
+        "App functionality"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": "Crash logs", "category": "App info and performance", "condition": "automatic", "detail": "Stack traces when the app crashes"},
-        {"play_type": "Diagnostics", "category": "App info and performance", "condition": "automatic", "detail": "Application state and device metadata at the time of a crash"},
-        {"play_type": "Device or other IDs", "category": "Device or other IDs", "condition": "automatic", "detail": "Crashlytics installation UUID, used to count users affected by a crash"},
-        {"play_type": "User IDs", "category": "Personal info", "condition": "depends on usage", "detail": "Free-text user ID, custom keys and logs you attach to reports"}
+        {
+          "play_type": "Crash logs",
+          "category": "App info and performance",
+          "condition": "automatic",
+          "detail": "Stack traces when the app crashes"
+        },
+        {
+          "play_type": "Diagnostics",
+          "category": "App info and performance",
+          "condition": "automatic",
+          "detail": "Application state and device metadata at the time of a crash"
+        },
+        {
+          "play_type": "Device or other IDs",
+          "category": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "Crashlytics installation UUID, used to count users affected by a crash"
+        },
+        {
+          "play_type": "User IDs",
+          "category": "Personal info",
+          "condition": "depends on usage",
+          "detail": "Free-text user ID, custom keys and logs you attach to reports"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_messaging", "name": "Firebase Cloud Messaging", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.messaging"],
+      "id": "firebase_messaging",
+      "name": "Firebase Cloud Messaging",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.messaging"
+      ],
       "vendor_purpose": "Sending messages to the client app",
-      "suggested_purposes": ["App functionality", "Developer communications"],
+      "suggested_purposes": [
+        "App functionality",
+        "Developer communications"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": null, "condition": "automatic", "detail": "Application version (used for topic subscribe and unsubscribe) and Firebase user agent"},
-        {"play_type": null, "condition": "depends on usage", "detail": "Message delivery metrics, sent to BigQuery only if you turn that export on"}
+        {
+          "play_type": null,
+          "condition": "automatic",
+          "detail": "Application version (used for topic subscribe and unsubscribe) and Firebase user agent"
+        },
+        {
+          "play_type": null,
+          "condition": "depends on usage",
+          "detail": "Message delivery metrics, sent to BigQuery only if you turn that export on"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_remote_config", "name": "Firebase Remote Config", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.remoteconfig"],
+      "id": "firebase_remote_config",
+      "name": "Firebase Remote Config",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.remoteconfig"
+      ],
       "vendor_purpose": "Changing app behavior and appearance without an update",
-      "suggested_purposes": ["App functionality"],
+      "suggested_purposes": [
+        "App functionality"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": null, "condition": "automatic", "detail": "Country code, language code, time zone, OS version, Firebase app ID and package name, used to target parameters"}
+        {
+          "play_type": null,
+          "condition": "automatic",
+          "detail": "Country code, language code, time zone, OS version, Firebase app ID and package name, used to target parameters"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_performance", "name": "Firebase Performance Monitoring", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.perf"],
+      "id": "firebase_performance",
+      "name": "Firebase Performance Monitoring",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.perf"
+      ],
       "vendor_purpose": "Measuring app performance",
-      "suggested_purposes": ["Analytics"],
+      "suggested_purposes": [
+        "Analytics"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": "Diagnostics", "category": "App info and performance", "condition": "automatic", "detail": "App performance metrics, CPU and memory use, device metadata"},
-        {"play_type": null, "condition": "automatic", "detail": "IP address, used to map events to countries (no dedicated Play type)"}
+        {
+          "play_type": "Diagnostics",
+          "category": "App info and performance",
+          "condition": "automatic",
+          "detail": "App performance metrics, CPU and memory use, device metadata"
+        },
+        {
+          "play_type": null,
+          "condition": "automatic",
+          "detail": "IP address, used to map events to countries (no dedicated Play type)"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_realtime_database", "name": "Firebase Realtime Database", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.database"],
-      "exclude_prefixes": ["com.google.firebase.database.collection"],
+      "id": "firebase_realtime_database",
+      "name": "Firebase Realtime Database",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.database"
+      ],
+      "exclude_prefixes": [
+        "com.google.firebase.database.collection"
+      ],
       "vendor_purpose": "Storing and syncing the data your app defines",
-      "suggested_purposes": ["App functionality"],
+      "suggested_purposes": [
+        "App functionality"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": null, "condition": "automatic", "detail": "IP address and user agent strings (no dedicated Play type)"},
-        {"play_type": null, "condition": "depends on usage", "detail": "Whatever end-user data your app writes to the database"}
+        {
+          "play_type": null,
+          "condition": "automatic",
+          "detail": "IP address and user agent strings (no dedicated Play type)"
+        },
+        {
+          "play_type": null,
+          "condition": "depends on usage",
+          "detail": "Whatever end-user data your app writes to the database"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13",
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13",
       "notes": "com.google.firebase.database.collection is a Firestore dependency and is excluded."
     },
     {
-      "id": "firebase_storage", "name": "Cloud Storage for Firebase", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.storage"],
+      "id": "firebase_storage",
+      "name": "Cloud Storage for Firebase",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.storage"
+      ],
       "vendor_purpose": "Storing and serving files your app uploads",
-      "suggested_purposes": ["App functionality"],
+      "suggested_purposes": [
+        "App functionality"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": null, "condition": "depends on usage", "detail": "Files your app uploads. Check what users can upload."},
-        {"play_type": "User IDs", "category": "Personal info", "condition": "depends on usage", "detail": "Firebase Authentication user ID when a user is signed in"}
+        {
+          "play_type": null,
+          "condition": "depends on usage",
+          "detail": "Files your app uploads. Check what users can upload."
+        },
+        {
+          "play_type": "User IDs",
+          "category": "Personal info",
+          "condition": "depends on usage",
+          "detail": "Firebase Authentication user ID when a user is signed in"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_installations", "name": "Firebase Installations", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.installations"],
+      "id": "firebase_installations",
+      "name": "Firebase Installations",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.installations"
+      ],
       "vendor_purpose": "Identifying an app installation for Firebase services",
-      "suggested_purposes": ["App functionality"],
+      "suggested_purposes": [
+        "App functionality"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": "Device or other IDs", "category": "Device or other IDs", "condition": "automatic", "detail": "Firebase installation ID. The vendor says it does not uniquely identify a user or physical device."}
+        {
+          "play_type": "Device or other IDs",
+          "category": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "Firebase installation ID. The vendor says it does not uniquely identify a user or physical device."
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13"
     },
     {
-      "id": "firebase_app_check", "name": "Firebase App Check", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.firebase.appcheck"],
+      "id": "firebase_app_check",
+      "name": "Firebase App Check",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.firebase.appcheck.internal"
+      ],
       "vendor_purpose": "Protecting backend resources from abuse",
-      "suggested_purposes": ["Fraud prevention, security, and compliance"],
+      "suggested_purposes": [
+        "Fraud prevention, security, and compliance"
+      ],
       "sharing_note": "Vendor says data is not transferred to third parties, except subprocessors or as you instruct.",
       "data": [
-        {"play_type": null, "condition": "automatic", "detail": "Firebase user agent (device metadata, not linked to a user)"},
-        {"play_type": null, "condition": "depends on usage", "detail": "Play Integrity or reCAPTCHA Enterprise tokens, if you use those providers"}
+        {
+          "play_type": null,
+          "condition": "automatic",
+          "detail": "Firebase user agent (device metadata, not linked to a user)"
+        },
+        {
+          "play_type": null,
+          "condition": "depends on usage",
+          "detail": "Play Integrity or reCAPTCHA Enterprise tokens, if you use those providers"
+        }
       ],
-      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure", "last_verified": "2026-11-13"
+      "source_url": "https://firebase.google.com/docs/android/play-data-disclosure",
+      "last_verified": "2026-11-13",
+      "exclude_prefixes": [],
+      "weak_prefixes": [
+        "com.google.firebase.appcheck"
+      ]
     },
     {
-      "id": "google_mobile_ads", "name": "Google Mobile Ads SDK (AdMob)", "vendor": "Google", "status": "verified",
-      "package_prefixes": ["com.google.android.gms.ads"],
+      "id": "google_mobile_ads",
+      "name": "Google Mobile Ads SDK (AdMob)",
+      "vendor": "Google",
+      "status": "verified",
+      "package_prefixes": [
+        "com.google.android.gms.ads"
+      ],
       "vendor_purpose": "Advertising, analytics, and fraud prevention",
-      "suggested_purposes": ["Advertising or marketing", "Analytics", "Fraud prevention, security, and compliance"],
+      "suggested_purposes": [
+        "Advertising or marketing",
+        "Analytics",
+        "Fraud prevention, security, and compliance"
+      ],
       "sharing_note": "Vendor says the SDK collects AND shares these data types automatically.",
       "data": [
-        {"play_type": null, "condition": "automatic", "detail": "IP address, which may be used to estimate the general location of a device (no dedicated Play type)"},
-        {"play_type": "App interactions", "category": "App activity", "condition": "automatic", "detail": "User product interactions such as app launch, taps and video views"},
-        {"play_type": "Diagnostics", "category": "App info and performance", "condition": "automatic", "detail": "App and SDK performance, such as app launch time, hang rate and energy usage"},
-        {"play_type": "Device or other IDs", "category": "Device or other IDs", "condition": "automatic", "detail": "Android advertising ID, app set ID and, if applicable, account identifiers. Ad ID collection can be prevented through the app manifest."}
+        {
+          "play_type": null,
+          "condition": "automatic",
+          "detail": "IP address, which may be used to estimate the general location of a device (no dedicated Play type)"
+        },
+        {
+          "play_type": "App interactions",
+          "category": "App activity",
+          "condition": "automatic",
+          "detail": "User product interactions such as app launch, taps and video views"
+        },
+        {
+          "play_type": "Diagnostics",
+          "category": "App info and performance",
+          "condition": "automatic",
+          "detail": "App and SDK performance, such as app launch time, hang rate and energy usage"
+        },
+        {
+          "play_type": "Device or other IDs",
+          "category": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "Android advertising ID, app set ID and, if applicable, account identifiers. Ad ID collection can be prevented through the app manifest."
+        }
       ],
-      "source_url": "https://developers.google.com/admob/android/privacy/play-data-disclosure", "last_verified": "2026-11-13",
+      "source_url": "https://developers.google.com/admob/android/privacy/play-data-disclosure",
+      "last_verified": "2026-11-13",
       "notes": "Vendor page covers the Legacy SDK version 25.5.0. The scanner cannot read the SDK version, so check yours."
     },
     {
-      "id": "google_ump", "name": "Google User Messaging Platform (consent SDK)", "vendor": "Google", "status": "unverified",
-      "package_prefixes": ["com.google.android.ump", "com.google.android.gms.internal.consent_sdk"],
-      "vendor_purpose": null, "suggested_purposes": [],
+      "id": "google_ump",
+      "name": "Google User Messaging Platform (consent SDK)",
+      "vendor": "Google",
+      "status": "unverified",
+      "package_prefixes": [
+        "com.google.android.ump",
+        "com.google.android.gms.internal.consent_sdk"
+      ],
+      "vendor_purpose": null,
+      "suggested_purposes": [],
       "sharing_note": "No vendor disclosure was found for this SDK.",
       "data": [],
-      "source_url": "", "last_verified": "2026-11-13",
-      "notes": "Detected, but AuditAPK has not verified what it collects. In the sample app a UMP class calls the advertising ID API. Check Google's UMP documentation before declaring."
+      "source_url": "",
+      "last_verified": "2026-11-13",
+      "notes": "Detected, but AuditAPK has not verified what it collects. If a UMP class calls the advertising ID API, the report lists that call separately. Check Google's UMP documentation before declaring."
     }
   ]
 }

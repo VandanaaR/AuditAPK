@@ -25,7 +25,7 @@ def find_risks(result, sdks_matched, sdks_possible):
         sites = [u for u in result["network"]["urls_found"]
                  if u.startswith("https://") and "schemas.android.com" not in u][:4]
         risks.append({"level": "info", "rule": "webview",
-                      "text": "The app loads web content in a WebView. Data handled by the websites it opens is not "
+                      "text": ("The app's own code" if any(c["app_callers"] for c in wv) else "Library code (not your own code)") + " loads web content in a WebView. Data handled by the websites it opens is not "
                               "visible to a static scan. Sites referenced in the code include: "
                               + (", ".join(sites) or "none found") + ". Check what those sites collect."})
     for m in sdks_matched:

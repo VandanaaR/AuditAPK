@@ -13,10 +13,14 @@ from .mapping.sdks import match_sdks
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
 
 FRAMEWORK_ROOTS = ("androidx", "android", "kotlin", "kotlinx", "java", "javax", "dalvik", "sun", "jdk", "libcore")
-FRAMEWORK_PREFIXES = tuple(r + "." for r in FRAMEWORK_ROOTS)
-TLD_ROOTS = {"com", "org", "net", "io", "dev", "app", "me", "co", "ai"}
-IGNORE_LIBS = ("org.json", "org.xmlpull", "org.xml", "org.w3c", "org.chromium", "org.apache",
-               "com.google.android.material", "com.google.common")
+FRAMEWORK_PREFIXES = tuple(r + "." for r in FRAMEWORK_ROOTS) + ("io.flutter.",)   # Flutter engine: user-initiated paste etc.
+TLD_ROOTS = {"com", "org", "net", "io", "dev", "app", "me", "co", "ai", "it", "de", "fr", "uk", "nl"}
+IGNORE_LIBS = ("org.json", "org.xmlpull", "org.xml", "org.w3c", "org.chromium", "org.apache.http", "org.apache.harmony",
+               "com.google.android", "com.google.firebase", "com.google.firestore", "com.google.ads", "com.google.cloud",
+               "com.google.rpc", "com.google.api", "com.google.apphosting", "com.google.geo", "com.google.type",
+               "com.google.longrunning", "com.google.logging", "com.google.protobuf", "com.google.j2objc",
+               "com.google.errorprone", "com.google.common", "org.checkerframework", "org.jetbrains",
+               "org.intellij", "org.codehaus", "org.jspecify")
 CONF_RANK = {"low": 0, "medium": 1, "high": 2}
 
 

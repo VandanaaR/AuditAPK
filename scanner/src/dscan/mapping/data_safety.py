@@ -92,7 +92,8 @@ def build_draft(result, sdks_matched, perm_map, taxonomy):
 
     net = result["network"]
     if net.get("uses_cleartext_traffic") == "true":
-        enc = "No: the app allows unencrypted HTTP traffic."
+        enc = ("Not determined. The app permits unencrypted HTTP (see risk flags), but that setting only covers HTTP "
+               "requests, not other protocols such as mail (IMAP/SMTP). Check each connection.")
     else:
         enc = ("Not determined. " +
                ("Google SDKs say their own traffic is encrypted, but your app's own servers must also use HTTPS."
