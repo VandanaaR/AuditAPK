@@ -1,6 +1,20 @@
 """Risk flags. Each rule states a fact from the scan; none claims a policy outcome."""
 
 
+# Ad, mediation and attribution SDKs that AuditAPK does NOT yet have verified data for.
+# Only the package prefix is used to spot them; what they collect is not claimed here.
+KNOWN_UNVERIFIED = [
+    ("com.applovin.sdk", "AppLovin"), ("com.applovin.adview", "AppLovin"),
+    ("com.appsflyer", "AppsFlyer"), ("com.facebook.ads", "Meta Audience Network"),
+    ("com.unity3d.ads", "Unity Ads"), ("com.ironsource", "ironSource"),
+    ("com.vungle", "Vungle/Liftoff"), ("com.adjust.sdk", "Adjust"),
+    ("com.mbridge", "Mintegral"), ("com.chartboost", "Chartboost"),
+    ("com.fyber", "Fyber"), ("com.amazon.device.ads", "Amazon Ads"),
+    ("com.safedk", "SafeDK (AppLovin)"), ("com.bytedance.sdk", "Pangle"),
+    ("com.inmobi", "InMobi"), ("com.mopub", "MoPub"),
+]
+
+
 def find_risks(result, sdks_matched, sdks_possible):
     risks = []
     net = result["network"]
@@ -38,6 +52,14 @@ def find_risks(result, sdks_matched, sdks_possible):
                       "text": "The Google Mobile Ads SDK is present. Its vendor page says it collects AND shares "
                               "IP address, product interactions, diagnostics and device or account IDs. "
                               "Make sure your 'shared' answers and the Advertising purpose reflect this."})
+    pk = result["dex"]["packages"]
+    seen = sorted({name for pre, name in KNOWN_UNVERIFIED if any(x == pre or x.startswith(pre + ".") for x in pk)})
+    if seen:
+        risks.append({"level": "medium", "rule": "unverified_ad_sdks",
+                      "text": "Ad, mediation or attribution SDKs were found that AuditAPK has no verified data for: "
+                              + ", ".join(seen) + ". They usually collect device IDs, IP address and app activity and "
+                              "share them with partners. They are NOT in the draft sheet, so check each vendor's "
+                              "documentation before you fill the form."})
     for p in sdks_possible:
         risks.append({"level": "info", "rule": "possible_sdk",
                       "text": f"Possible {p['name']}: only indirect packages were found. Confirm in your build file."})
