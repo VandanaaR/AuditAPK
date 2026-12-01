@@ -122,8 +122,8 @@
         {
           "play_type": "Purchase history",
           "category": "Financial info",
-          "condition": "automatic",
-          "detail": "In-app purchase and subscription events with product ID and price"
+          "condition": "depends on usage",
+          "detail": "In-app purchase and subscription events with product ID and price. The vendor lists this as automatic, but it only exists if your app sells purchases or subscriptions."
         },
         {
           "play_type": "User IDs",
@@ -133,7 +133,7 @@
         }
       ],
       "source_url": "https://support.google.com/analytics/answer/11582702",
-      "last_verified": "2026-11-13",
+      "last_verified": "2026-12-01",
       "notes": "Packages named com.google.android.gms.measurement also ship with the AdMob SDK, so they alone only suggest Analytics."
     },
     {
