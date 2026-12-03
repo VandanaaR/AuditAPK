@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "scanner", "src"))
 sys.path.insert(0, HERE)
 
+from dscan import compare                                     # noqa: E402
 from dscan.report.markdown import render as render_markdown   # noqa: E402
 from dscan.scan import ScanError, run_scan                    # noqa: E402
 import pages                                                  # noqa: E402
@@ -39,16 +40,31 @@ CSP_UPLOAD = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe
 CSP_REPORT = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'"
 
 
-def extract_upload(content_type, body):
-    """Return (filename, bytes) of the multipart field named 'file', or raise ValueError."""
+def extract_form(content_type, body):
+    """Return (filename, bytes, declared_text) from the multipart form, or raise ValueError.
+
+    declared_text is the optional pasted Play Data safety text; it is only ever parsed, never shown.
+    """
     if not content_type or not content_type.lower().startswith("multipart/form-data"):
         raise ValueError("Upload a file using the form on the home page.")
     msg = BytesParser(policy=HTTP).parsebytes(
         b"Content-Type: " + content_type.encode("latin-1", "replace") + b"\r\nMIME-Version: 1.0\r\n\r\n" + body)
+    found, declared = None, ""
     for part in msg.iter_parts():
-        if part.get_param("name", header="content-disposition") == "file":
-            return part.get_filename() or "", part.get_payload(decode=True) or b""
-    raise ValueError("No file was uploaded.")
+        name = part.get_param("name", header="content-disposition")
+        if name == "file":
+            found = (part.get_filename() or "", part.get_payload(decode=True) or b"")
+        elif name == "declared":
+            declared = (part.get_payload(decode=True) or b"")[:compare.MAX_CHARS * 4].decode("utf-8", "replace")
+    if found is None:
+        raise ValueError("No file was uploaded.")
+    return found[0], found[1], declared
+
+
+def extract_upload(content_type, body):
+    """Return (filename, bytes) of the multipart field named 'file', or raise ValueError."""
+    filename, data, _ = extract_form(content_type, body)
+    return filename, data
 
 
 def scan_bytes(filename, data):
@@ -102,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, pages.upload_page(max_mb=MAX_BYTES // 1048576), csp=CSP_UPLOAD)
         if path == "/health":
             return self._send(200, '{"ok": true}', "application/json")
-        m = re.match(r"^/report/([0-9a-f]{32})(\.json|\.md)?$", path)
+        m = re.match(r"^/report/([0-9a-f]{32})(\.json|\.md|\.html)?$", path)
         if m:
             with LOCK:
                 result = REPORTS.get(m.group(1))
@@ -115,6 +131,9 @@ class Handler(BaseHTTPRequestHandler):
             if m.group(2) == ".md":
                 return self._send(200, render_markdown(result), "text/markdown; charset=utf-8",
                                   extra={"Content-Disposition": f'attachment; filename="{m.group(1)[:8]}.md"'})
+            if m.group(2) == ".html":
+                return self._send(200, pages.report_page(m.group(1), result, standalone=True),
+                                  extra={"Content-Disposition": f'attachment; filename="auditapk-{m.group(1)[:8]}.html"'})
             return self._send(200, pages.report_page(m.group(1), result))
         self._send(404, pages.error_page("Page not found."), csp=CSP_UPLOAD)
 
@@ -132,11 +151,17 @@ class Handler(BaseHTTPRequestHandler):
                               csp=CSP_UPLOAD, extra={"Connection": "close"})
         body = self.rfile.read(length)
         try:
-            filename, data = extract_upload(self.headers.get("Content-Type"), body)
+            filename, data, declared = extract_form(self.headers.get("Content-Type"), body)
             del body
             if len(data) > MAX_BYTES:
                 raise ScanError(f"File too large. The limit is {MAX_BYTES // 1048576} MB.")
             result = scan_bytes(filename, data)
+            if declared.strip():
+                parsed = compare.parse_play_text(declared)
+                if parsed["collected"] or parsed["shared"] or parsed["declared_none"]:
+                    result["comparison"] = compare.compare(result, parsed)
+                else:
+                    result["comparison"] = {"unreadable": True}
         except ValueError as e:
             return self._send(400, pages.error_page(str(e)), csp=CSP_UPLOAD)
         except ScanError as e:

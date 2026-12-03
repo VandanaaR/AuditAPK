@@ -157,3 +157,54 @@ def test_untrusted_apk_text_is_escaped():
     assert "<script" not in html.lower()
     assert "<img" not in html.lower()
     assert "&lt;script&gt;" in html
+
+
+# ---- Phase 3: summary, comparison box, shareable page -------------------------------------------
+
+def multipart_form(filename, data, declared=None):
+    b = uuid.uuid4().hex
+    parts = [f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
+             f"Content-Type: application/octet-stream\r\n\r\n".encode() + data + b"\r\n"]
+    if declared is not None:
+        parts.append(f"--{b}\r\nContent-Disposition: form-data; name=\"declared\"\r\n\r\n".encode()
+                     + declared.encode() + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    return b"".join(parts), {"Content-Type": f"multipart/form-data; boundary={b}"}
+
+
+def test_home_page_has_declaration_box(srv):
+    _, _, body = request(srv, "GET", "/")
+    assert b"name=declared" in body and b"compare with what you declared" in body
+
+
+@pytest.mark.skipif(not os.path.exists(DEBUG), reason="app-debug.apk fixture missing")
+def test_comparison_summary_and_shareable_page(srv):
+    declared = "No data collected\nNo data shared with third parties\n<script>alert(1)</script>"
+    body, hdr = multipart_form("app-debug.apk", open(DEBUG, "rb").read(), declared)
+    status, h, _ = request(srv, "POST", "/scan", body, hdr)
+    assert status == 303
+    rid = h["Location"].rsplit("/", 1)[1]
+    status, _, page = request(srv, "GET", f"/report/{rid}")
+    text = page.decode()
+    assert status == 200 and "<h2>Summary</h2>" in text
+    assert "Compared with your Play declaration" in text and "no data is collected or shared" in text
+    assert "<script>alert(1)" not in text                       # pasted text is never echoed
+    status, h, shared = request(srv, "GET", f"/report/{rid}.html")
+    s = shared.decode()
+    assert status == 200 and "attachment" in h["Content-Disposition"]
+    assert "Download JSON" not in s and "Scan another APK" not in s and "<script" not in s
+    assert "Compared with your Play declaration" in s
+    status, _, md = request(srv, "GET", f"/report/{rid}.md")
+    assert b"Compared with your Play declaration" in md
+
+
+@pytest.mark.skipif(not os.path.exists(DEBUG), reason="app-debug.apk fixture missing")
+def test_unreadable_declaration_and_no_declaration(srv):
+    body, hdr = multipart_form("app-debug.apk", open(DEBUG, "rb").read(), "just some random words")
+    _, h, _ = request(srv, "POST", "/scan", body, hdr)
+    _, _, page = request(srv, "GET", h["Location"])
+    assert b"could not read any" in page
+    body, hdr = multipart_form("app-debug.apk", open(DEBUG, "rb").read())
+    _, h, _ = request(srv, "POST", "/scan", body, hdr)
+    _, _, page = request(srv, "GET", h["Location"])
+    assert b"Compared with your Play declaration" not in page and b"<h2>Summary</h2>" in page

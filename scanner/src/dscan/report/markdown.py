@@ -39,6 +39,19 @@ def render(result):
     if ds["needs_review"]:
         out += ["", "### Needs review", ""] + [f"- {n['sdk']}: {n['text']}" for n in ds["needs_review"]]
 
+    c = result.get("comparison")
+    if c and not c.get("unreadable"):
+        out += ["", "## Compared with your Play declaration", "", f"**{c['headline']}**", ""]
+        for title, key in (("Found by the scan, not declared", "likely_not_declared"),
+                           ("Possible, not declared", "possible_not_declared"),
+                           ("Declared and found", "matched"),
+                           ("Declared, no evidence in the scan", "declared_no_evidence"),
+                           ("Only a permission, not declared", "capability_not_declared")):
+            items = c[key]
+            if items:
+                names = [i["type"] if isinstance(i, dict) else i for i in items]
+                out.append(f"- **{title}:** {', '.join(names)}")
+        out += [f"- Note: {n}" for n in c["notes"]]
     out += ["", f"**Encrypted in transit:** {ds['encryption_in_transit']}", "",
             f"**Not detected ({len(ds['not_detected'])} data types):** {ds['not_detected_note']}", "",
             f"_{ds['purposes_note']}_", ""]

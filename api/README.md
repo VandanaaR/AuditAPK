@@ -28,3 +28,16 @@ python -m pytest api/tests -q
 
 Login, payments, a database, AAB support, and hosting for other people. This server is for you and your testers
 on your own computer. Do not expose it to the internet as it is.
+
+## Compare with your Play declaration (optional)
+
+On the home page, open "Optional: compare with what you declared on Google Play" and paste the text from your
+app's Play Store page (Data safety > See details). The report then lists where the scan and the declaration differ:
+found but not declared, possible but not declared, declared and found, and declared with no evidence in the scan.
+The pasted text is only read: lines that are exactly one of Play's data type names are kept, and nothing else is
+stored or shown. The result is a list of differences to review, not a verdict.
+
+## Shareable page
+
+On a report, "Download shareable page" saves one self-contained HTML file (no scripts, no links back to this
+server) that you can email or open on any computer.

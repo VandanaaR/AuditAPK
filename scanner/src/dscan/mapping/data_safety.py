@@ -27,8 +27,10 @@ def build_draft(result, sdks_matched, perm_map, taxonomy):
         row = rows.setdefault(play_type, {
             "category": type_cat.get(play_type, "Other"), "type": play_type, "level": "low",
             "evidence": [], "suggested_purposes": [], "sdks": []})
-        row["evidence"].append({"kind": kind, "source": source, "detail": detail,
-                                "condition": condition, "level": level})
+        if not any(e["kind"] == kind and e["source"] == source and e["condition"] == condition
+                   for e in row["evidence"]):
+            row["evidence"].append({"kind": kind, "source": source, "detail": detail,
+                                    "condition": condition, "level": level})
         if LEVEL_RANK[level] > LEVEL_RANK[row["level"]]:
             row["level"] = level
         for p in purposes:
@@ -76,8 +78,17 @@ def build_draft(result, sdks_matched, perm_map, taxonomy):
                                "tell whether this is your code or a library, so it is not counted."})
 
     # 3. Permissions: capability only
+    perms = set(result["permissions"])
+    torch_only = ("android.permission.FLASHLIGHT" in perms and "android.permission.CAMERA" in perms
+                  and "android.permission.RECORD_AUDIO" not in perms
+                  and not any(c.get("rule") in ("camera_capture",) for c in result["dex"]["sensitive_calls"]))
     for p in result["permissions"]:
         pm = perm_map.get(p)
+        if p == "android.permission.CAMERA" and torch_only:
+            review.append({"sdk": "Camera permission",
+                           "text": "The app declares CAMERA together with FLASHLIGHT, which usually means it only "
+                                   "switches the torch on. Not listed as Photos. If the app also takes photos, add Photos yourself."})
+            continue
         if pm and not p.startswith("_"):
             add(pm["play_type"], "low", "permission", p, "Permission declared in the manifest")
 

@@ -60,11 +60,12 @@ document.getElementById('form').addEventListener('submit',()=>{b.disabled=true;b
 """
 
 
-def _page(title, body, script=""):
+def _page(title, body, script="", standalone=False):
     return ("<!doctype html><html lang=en><head><meta charset=utf-8>"
             "<meta name=viewport content='width=device-width,initial-scale=1'>"
             f"<title>{_e(title)}</title><style>{CSS}</style></head><body><div class=wrap>"
-            "<header class=top><a class=brand href='/'>Audit<span>APK</span></a>"
+            "<header class=top>" + ("<span class=brand>Audit<span>APK</span></span>" if standalone else
+            "<a class=brand href='/'>Audit<span>APK</span></a>") +
             "<span class='mute small noprint'>Draft Data Safety scanner</span></header>"
             f"{body}<footer>AuditAPK output is a draft for human review. It is not a compliance "
             "certificate and cannot see what your servers collect.</footer></div>"
@@ -81,6 +82,12 @@ Google Play Data safety sheet with the evidence behind every line.</p>{err}
 <div class=drop id=drop><p><b>Drop an .apk file here</b> or choose one</p>
 <input id=f type=file name=file accept=.apk required>
 <p class='mute small' id=msg>Up to {int(max_mb)} MB. AAB files are not supported yet.</p></div>
+<details class=card style='margin:16px 0'><summary>Optional: compare with what you declared on Google Play</summary>
+<p class='mute small'>On your app's Play Store page open <b>Data safety</b>, tap <b>See details</b>, select all the text and
+paste it here. AuditAPK lists where the scan and your declaration differ. The text is only read, never stored or shown.</p>
+<textarea name=declared rows=8 maxlength=20000 style='width:100%;font:14px ui-monospace,Consolas,monospace;
+background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px'
+placeholder='Paste the Data safety text here (optional)'></textarea></details>
 <div class=actions><button class=btn id=go type=submit disabled>Scan APK</button></div></form>
 <p class='mute small'>The uploaded file is deleted as soon as the scan finishes. Only the report is kept, in memory,
 until you stop the server.</p>"""
@@ -104,7 +111,69 @@ def _table(headers, rows):
     return f"<div class=scroll><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
 
 
-def report_page(rid, r):
+def _chips(items, cls):
+    return " ".join(f"<span class='badge b-{cls}'>{_e(i)}</span>" for i in items) or "<span class=mute>none</span>"
+
+
+def _comparison(c):
+    if not c:
+        return ""
+    if c.get("unreadable"):
+        return ("<h2>Compared with your Play declaration</h2><div class=card><p>AuditAPK could not read any "
+                "Data safety data types in the text you pasted. Copy everything under <b>Data safety &gt; See "
+                "details</b> on your Play Store page and try again.</p></div>")
+    rows = []
+    if c["declared_none"]:
+        rows.append("<p><b>Declared on Play:</b> no data collected or shared.</p>")
+    else:
+        rows.append(f"<p><b>Declared as collected:</b> {_chips(c['declared_collected'], 'low')}<br>"
+                    f"<b>Declared as shared:</b> {_chips(c['declared_shared'], 'low')}</p>")
+    def block(title, items, cls, note=""):
+        if not items:
+            return ""
+        lis = "".join(f"<li><b>{_e(i['type'] if isinstance(i, dict) else i)}</b>"
+                      + (f" <span class='mute small'>from {_e('; '.join(i['evidence']))}</span>"
+                         if isinstance(i, dict) and i.get("evidence") else "") + "</li>" for i in items)
+        return f"<h3>{_badge(cls, title)}</h3>" + (f"<p class='mute small'>{_e(note)}</p>" if note else "") + \
+               f"<ul class=flat>{lis}</ul>"
+    rows.append(block("Found by the scan, not declared", c["likely_not_declared"], "high",
+                      "SDKs in the app state that they collect these automatically."))
+    rows.append(block("Possible, not declared", c["possible_not_declared"], "medium",
+                      "Depends on how your app uses its SDKs. Check each one."))
+    rows.append(block("Declared and found", c["matched"], "ok"))
+    rows.append(block("Declared, no evidence in the scan", c["declared_no_evidence"], "info",
+                      "Often your own servers, user input, or code the scan cannot see. Not an error."))
+    rows.append(block("Only a permission, not declared", c["capability_not_declared"], "low",
+                      "The app can access this, which is not evidence of collection."))
+    if c["notes"]:
+        rows.append("<h3>Read this too</h3><ul class=flat>" + "".join(f"<li>{_e(n)}</li>" for n in c["notes"]) + "</ul>")
+    return (f"<h2>Compared with your Play declaration</h2><div class=card><p><b>{_e(c['headline'])}</b></p>"
+            + "".join(rows) + "<p class='mute small'>This is a list of differences to review. The Play page is "
+            "the developer's own statement and this scan is a draft; either can be incomplete.</p></div>")
+
+
+def _summary(r):
+    ds = r["data_safety"]
+    likely = [d["type"] for d in ds["detected"] if d["level"] == "high"]
+    possible = [d["type"] for d in ds["detected"] if d["level"] == "medium"]
+    attn = [x for x in r["risks"] if x["level"] in ("high", "medium")]
+    parts = []
+    if likely:
+        parts.append(f"<li><b>{len(likely)} data type(s) likely collected:</b> {_chips(likely, 'high')}</li>")
+    if possible:
+        parts.append(f"<li><b>{len(possible)} possible:</b> {_chips(possible, 'medium')}</li>")
+    if not likely and not possible:
+        parts.append("<li>No data types detected from SDKs or API calls."
+                     + (" This build is minified, so that does not mean none are collected." if r["minified"]["is_minified"] else "")
+                     + "</li>")
+    if attn:
+        parts.append(f"<li><b>{len(attn)} risk flag(s) to look at first:</b><ul class=flat>" + "".join(
+            f"<li>{_badge(x['level'])} {_e(x['text'][:160] + ('...' if len(x['text']) > 160 else ''))}</li>"
+            for x in attn[:3]) + "</ul></li>")
+    return "<div class=card><ul class=flat>" + "".join(parts) + "</ul></div>"
+
+
+def report_page(rid, r, standalone=False):
     ds = r["data_safety"]
     name = _e(r["package"] or "unknown app")
     stats = [("Risk flags", len([x for x in r["risks"] if x["level"] in ("high", "medium")])),
@@ -181,14 +250,19 @@ def report_page(rid, r):
 <thead><tr><th>Package prefix</th><th>Classes</th></tr></thead><tbody>{libs}</tbody></table></div></details>
 <details><summary>URLs found in the code ({len(r['network']['urls_found'])})</summary><ul class=flat>{urls}</ul></details>"""
 
+    actions = "" if standalone else (
+        f"<div class=actions><a class=btn href='/report/{_e(rid)}.html' download>Download shareable page</a>"
+        f"<a class='btn ghost' href='/report/{_e(rid)}.json' download>JSON</a>"
+        f"<a class='btn ghost' href='/report/{_e(rid)}.md' download>Markdown</a>"
+        "<a class='btn ghost' href='/'>Scan another APK</a></div>")
     body = f"""
 <h1>{name}</h1>
 <p class=mute>Version {_e(r['version_name'] or '?')} &middot; target SDK {_e(r['target_sdk'] or '?')}
 &middot; minimum SDK {_e(r['min_sdk'] or '?')}</p>
 <div class=banner>{_e(ds['disclaimer'])}</div>
-<div class=actions><a class=btn href='/report/{_e(rid)}.json' download>Download JSON</a>
-<a class='btn ghost' href='/report/{_e(rid)}.md' download>Download Markdown</a>
-<a class='btn ghost' href='/'>Scan another APK</a></div>
+{actions}
+<h2>Summary</h2>{_summary(r)}
+{_comparison(r.get('comparison'))}
 <div class=stats>{stat_html}</div>
 <h2>Risk flags</h2><div class=card>{risks}</div>
 <h2>SDKs found</h2>{sdks}
@@ -199,4 +273,4 @@ evidence of collection.</p>{decide}{review}
 <p class=small style='margin-top:16px'><b>Encrypted in transit:</b> {_e(ds['encryption_in_transit'])}</p>
 {not_det}
 <p class='mute small'>{_e(ds['purposes_note'])}</p>{tech}"""
-    return _page(f"{r['package'] or 'Report'} - AuditAPK", body)
+    return _page(f"{r['package'] or 'Report'} - AuditAPK", body, standalone=standalone)
