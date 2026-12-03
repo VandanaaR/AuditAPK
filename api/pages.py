@@ -79,9 +79,9 @@ def upload_page(error=None, max_mb=100):
 <p class=mute>Upload an Android APK and get the SDKs inside it, the permissions it asks for, and a draft
 Google Play Data safety sheet with the evidence behind every line.</p>{err}
 <form id=form method=post action=/scan enctype=multipart/form-data>
-<div class=drop id=drop><p><b>Drop an .apk file here</b> or choose one</p>
-<input id=f type=file name=file accept=.apk required>
-<p class='mute small' id=msg>Up to {int(max_mb)} MB. AAB files are not supported yet.</p></div>
+<div class=drop id=drop><p><b>Drop an .apk or .xapk file here</b> or choose one</p>
+<input id=f type=file name=file accept=.apk,.xapk,.apks required>
+<p class='mute small' id=msg>Up to {int(max_mb)} MB. For .xapk or .apks bundles, the base app is scanned. AAB files are not supported yet.</p></div>
 <details class=card style='margin:16px 0'><summary>Optional: compare with what you declared on Google Play</summary>
 <p class='mute small'>On your app's Play Store page open <b>Data safety</b>, tap <b>See details</b>, select all the text and
 paste it here. AuditAPK lists where the scan and your declaration differ. The text is only read, never stored or shown.</p>
@@ -176,7 +176,7 @@ def _summary(r):
 def report_page(rid, r, standalone=False):
     ds = r["data_safety"]
     name = _e(r["package"] or "unknown app")
-    stats = [("Risk flags", len([x for x in r["risks"] if x["level"] in ("high", "medium")])),
+    stats = [("Risk flags", len(r["risks"])),
              ("SDKs found", len(r["sdks_matched"])),
              ("Data types detected", len(ds["detected"])),
              ("Permissions", len(r["permissions"]))]

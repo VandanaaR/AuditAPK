@@ -208,3 +208,35 @@ def test_unreadable_declaration_and_no_declaration(srv):
     _, h, _ = request(srv, "POST", "/scan", body, hdr)
     _, _, page = request(srv, "GET", h["Location"])
     assert b"Compared with your Play declaration" not in page and b"<h2>Summary</h2>" in page
+
+
+def _bundle(entries):
+    import io, zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in entries.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+@pytest.mark.skipif(not os.path.exists(DEBUG), reason="app-debug.apk fixture missing")
+def test_xapk_scans_base_apk_and_ignores_splits(srv):
+    before = leftover_temp_dirs()
+    apk = open(DEBUG, "rb").read()
+    xapk = _bundle({"manifest.json": json.dumps({"package_name": "com.codedev.demo"}),
+                    "config.en.apk": b"not an apk", "com.codedev.demo.apk": apk})
+    body, hdr = multipart("demo.xapk", xapk)
+    status, h, _ = request(srv, "POST", "/scan", body, hdr)
+    assert status == 303
+    st, _, js = request(srv, "GET", h["Location"] + ".json")
+    assert json.loads(js)["package"] == "com.codedev.demo"
+    assert leftover_temp_dirs() == before
+
+
+def test_bad_bundles_are_rejected_cleanly(srv):
+    before = leftover_temp_dirs()
+    for name, data in (("a.xapk", b"not a zip"), ("b.xapk", _bundle({"readme.txt": b"hi"}))):
+        body, hdr = multipart(name, data)
+        status, _, page = request(srv, "POST", "/scan", body, hdr)
+        assert status == 422
+    assert leftover_temp_dirs() == before

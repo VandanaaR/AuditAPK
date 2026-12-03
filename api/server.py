@@ -67,15 +67,58 @@ def extract_upload(content_type, body):
     return filename, data
 
 
+def _base_apk_from_bundle(path, out_dir):
+    """XAPK / APKS are zip files holding a base APK plus split files. Extract only the base APK."""
+    import zipfile
+    try:
+        z = zipfile.ZipFile(path)
+    except zipfile.BadZipFile:
+        raise ScanError("This file is not a valid XAPK or APKS archive.")
+    with z:
+        apks = [i for i in z.infolist() if i.filename.lower().endswith(".apk") and not i.is_dir()]
+        if not apks:
+            raise ScanError("No .apk was found inside this archive.")
+        pkg = ""
+        try:
+            pkg = json.loads(z.read("manifest.json")[:200000]).get("package_name", "")
+        except (KeyError, ValueError, AttributeError):
+            pass
+        def is_split(i):
+            n = os.path.basename(i.filename).lower()
+            return n.startswith(("config.", "split_config.")) or ".config." in n
+        want = {pkg.lower() + ".apk", "base.apk", "base-master.apk"} if pkg else {"base.apk", "base-master.apk"}
+        chosen = next((i for i in apks if os.path.basename(i.filename).lower() in want), None)
+        if chosen is None:
+            rest = [i for i in apks if not is_split(i)] or apks
+            chosen = max(rest, key=lambda i: i.file_size)
+        if chosen.file_size > MAX_BYTES:
+            raise ScanError(f"The app inside is too large. The limit is {MAX_BYTES // 1048576} MB.")
+        dest = os.path.join(out_dir, uuid.uuid4().hex + ".apk")
+        written = 0
+        with z.open(chosen) as src, open(dest, "wb") as dst:       # never trust the declared size
+            while True:
+                chunk = src.read(1 << 20)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > MAX_BYTES:
+                    raise ScanError(f"The app inside is too large. The limit is {MAX_BYTES // 1048576} MB.")
+                dst.write(chunk)
+        return dest
+
+
 def scan_bytes(filename, data):
     """Save the upload to a private temp dir, scan it, and always delete it. Returns the result."""
-    if not filename.lower().endswith(".apk"):
-        raise ScanError("Please upload an .apk file. AAB files are not supported yet.")
+    ext = os.path.splitext(filename.lower())[1]
+    if ext not in (".apk", ".xapk", ".apks"):
+        raise ScanError("Please upload an .apk, .xapk or .apks file. AAB files are not supported yet.")
     tmp = tempfile.mkdtemp(prefix="auditapk-")
     try:
-        path = os.path.join(tmp, uuid.uuid4().hex + ".apk")
+        path = os.path.join(tmp, uuid.uuid4().hex + ext)
         with open(path, "wb") as f:
             f.write(data)
+        if ext != ".apk":
+            path = _base_apk_from_bundle(path, tmp)
         with SCAN_LOCK:
             return run_scan(path)
     finally:
