@@ -15,6 +15,11 @@ def _type_index(taxonomy):
     return {t: cat for cat, types in taxonomy["categories"].items() for t in types}
 
 
+HEALTH_PREFIX = "android.permission.health."
+FITNESS_WORDS = ("STEPS", "DISTANCE", "EXERCISE", "CALORIES", "FLOORS", "SPEED", "POWER", "ELEVATION", "WHEELCHAIR",
+                 "ACTIVITY", "VO2")
+
+
 def build_draft(result, sdks_matched, perm_map, taxonomy):
     type_cat = _type_index(taxonomy)
     rows, unmapped, review = {}, [], []
@@ -84,6 +89,13 @@ def build_draft(result, sdks_matched, perm_map, taxonomy):
                   and not any(c.get("rule") in ("camera_capture",) for c in result["dex"]["sensitive_calls"]))
     for p in result["permissions"]:
         pm = perm_map.get(p)
+        if p.startswith(HEALTH_PREFIX):
+            kind = p[len(HEALTH_PREFIX):].upper().replace("READ_", "").replace("WRITE_", "")
+            fit = any(k in kind for k in FITNESS_WORDS)
+            add("Fitness info" if fit else "Health info", "low", "permission", p,
+                "Health Connect permission. Google's definitions: Fitness info is exercise or other physical "
+                "activity; Health info is medical records or symptoms. Pick the one that fits your data.")
+            continue
         if p == "android.permission.CAMERA" and torch_only:
             review.append({"sdk": "Camera permission",
                            "text": "The app declares CAMERA together with FLASHLIGHT, which usually means it only "

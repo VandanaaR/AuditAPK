@@ -167,7 +167,7 @@ def _summary(r):
                      + (" This build is minified, so that does not mean none are collected." if r["minified"]["is_minified"] else "")
                      + "</li>")
     if attn:
-        parts.append(f"<li><b>{len(attn)} risk flag(s) to look at first:</b><ul class=flat>" + "".join(
+        parts.append(f"<li><b>{len(attn)} of {len(r['risks'])} risk flag(s) to look at first:</b><ul class=flat>" + "".join(
             f"<li>{_badge(x['level'])} {_e(x['text'][:160] + ('...' if len(x['text']) > 160 else ''))}</li>"
             for x in attn[:3]) + "</ul></li>")
     return "<div class=card><ul class=flat>" + "".join(parts) + "</ul></div>"

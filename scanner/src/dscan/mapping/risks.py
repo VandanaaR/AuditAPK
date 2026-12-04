@@ -15,6 +15,11 @@ KNOWN_UNVERIFIED = [
 ]
 
 
+SMS_CALL_PERMS = {"android.permission." + n for n in (
+    "READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH", "READ_CALL_LOG", "WRITE_CALL_LOG",
+    "PROCESS_OUTGOING_CALLS")}
+
+
 def find_risks(result, sdks_matched, sdks_possible):
     risks = []
     net = result["network"]
@@ -33,6 +38,42 @@ def find_risks(result, sdks_matched, sdks_possible):
                               "package names are renamed (a, b, c...). SDK detection is limited, so 'no SDKs found' "
                               "does NOT mean none are present. Scan a debug or unminified build of the same app "
                               "for a fuller list."})
+    perms = set(result["permissions"])
+    sms_calls = sorted(x.split(".")[-1] for x in perms if x in SMS_CALL_PERMS)
+    if sms_calls:
+        risks.append({"level": "medium", "rule": "sms_call_log",
+                      "text": "The app requests SMS or call log permissions (" + ", ".join(sms_calls) + "). Google Play "
+                              "restricts these: the app must be actively registered as the default SMS, Phone or "
+                              "Assistant handler, unless Google's list of permitted uses and exceptions applies. "
+                              "Check that your app qualifies."})
+    if "android.permission.QUERY_ALL_PACKAGES" in perms:
+        risks.append({"level": "medium", "rule": "query_all_packages",
+                      "text": "The app requests QUERY_ALL_PACKAGES, which gives broad visibility of the apps installed "
+                              "on the device. Google Play restricts this permission to specific use cases. If the app "
+                              "reads the list, 'Installed apps' belongs in your Data safety form."})
+    if "android.permission.MANAGE_EXTERNAL_STORAGE" in perms:
+        risks.append({"level": "medium", "rule": "all_files_access",
+                      "text": "The app requests 'All files access' (MANAGE_EXTERNAL_STORAGE). Google Play requires "
+                              "an access review before publishing, and the app must clearly prompt users to enable it."})
+    if "android.permission.ACCESS_BACKGROUND_LOCATION" in perms:
+        risks.append({"level": "medium", "rule": "background_location",
+                      "text": "The app requests background location. Google Play may reject apps that use it without "
+                              "compelling justification, and it is Precise location in the Data safety form."})
+    sp = set(result.get("service_permissions", []))
+    if "android.permission.BIND_VPN_SERVICE" in sp:
+        risks.append({"level": "medium", "rule": "vpn_service",
+                      "text": "The app declares a VPN service. Google Play only allows VpnService for apps that have "
+                              "VPN as their core functionality."})
+    if "android.permission.BIND_ACCESSIBILITY_SERVICE" in sp:
+        risks.append({"level": "medium", "rule": "accessibility_service",
+                      "text": "The app declares an accessibility service. Google Play requires the use of the "
+                              "Accessibility API to be documented in the Play listing."})
+    libs = result.get("native_libs", [])
+    if libs:
+        risks.append({"level": "info", "rule": "native_code",
+                      "text": f"The app contains {len(libs)} native librar{'y' if len(libs) == 1 else 'ies'} "
+                              f"({', '.join(libs[:5])}{'...' if len(libs) > 5 else ''}). A static scan cannot see what "
+                              "native code does, so data collected there is not in this report."})
     wv = [c for c in result["dex"]["sensitive_calls"] if c.get("behavior") == "webview"
           and c["called_by"] != "framework library only"]
     if wv:

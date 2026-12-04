@@ -26,7 +26,7 @@ def main(argv=None):
     d = result["dex"]
     print(f"{result['package']} {result['version_name']}: "
           f"{len(result['permissions'])} permissions, {d['class_count']} classes, "
-          f"{len(d['sensitive_calls'])} sensitive API groups -> {args.out}")
+          f"{len([c for c in d['sensitive_calls'] if c.get('called_by') != 'framework library only'])} sensitive API groups -> {args.out}")
     return 0
 
 

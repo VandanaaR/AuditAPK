@@ -38,7 +38,8 @@ class TestBubble:
     """Ground truth from reading the app by hand: clean app, 2 permissions, no tracker SDKs."""
 
     @pytest.fixture(scope="class")
-    def r(self):
+    @classmethod
+    def r(cls):
         return run_scan(BUBBLE)
 
     def test_identity(self, r):
@@ -131,7 +132,8 @@ class TestSampleApp:
     """Ground truth for com.codedev.demo, read from its manifest and package list."""
 
     @pytest.fixture(scope="class")
-    def r(self):
+    @classmethod
+    def r(cls):
         return run_scan(DEBUG)
 
     def test_sdks_found(self, r):

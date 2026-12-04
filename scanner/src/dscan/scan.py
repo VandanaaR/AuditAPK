@@ -44,6 +44,7 @@ def _manifest_facts(z):
         raise ScanError("Could not read the app manifest. The file may be damaged or protected.")
     root, app, sdk = {}, {}, {}
     perms, comps = [], collections.defaultdict(list)
+    svc_perms = set()
     for tag, a in elements:
         if tag == "manifest":
             root = a
@@ -55,7 +56,9 @@ def _manifest_facts(z):
             perms.append(a["name"])
         elif tag in ("activity", "service", "receiver", "provider") and a.get("name"):
             comps[tag].append(a["name"])
-    return root, app, sdk, sorted(set(perms)), dict(comps)
+            if tag == "service" and a.get("permission"):
+                svc_perms.add(a["permission"])
+    return root, app, sdk, sorted(set(perms)), dict(comps), sorted(svc_perms)
 
 
 def _prefix(class_desc, depth=3):
@@ -126,7 +129,7 @@ def run_scan(path):
     """Scan an APK and return a JSON-serialisable dict."""
     z = _open_apk(path)
     with z:
-        root, app, sdk, perms, comps = _manifest_facts(z)
+        root, app, sdk, perms, comps, svc_perms = _manifest_facts(z)
         package = root.get("package", "")
         dex = _dex_facts(z, package, load_json("api_map.json"))
         native = sorted({n.split("/")[1] for n in z.namelist()
@@ -141,6 +144,7 @@ def run_scan(path):
         "target_sdk": sdk.get("targetSdkVersion", ""),
         "permissions": perms,
         "components": comps,
+        "service_permissions": svc_perms,
         "dex": dex,
         "native_abis": native,
         "native_libs": native_libs,
