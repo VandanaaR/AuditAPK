@@ -437,6 +437,190 @@
       "source_url": "",
       "last_verified": "2026-11-13",
       "notes": "Detected, but AuditAPK has not verified what it collects. If a UMP class calls the advertising ID API, the report lists that call separately. Check Google's UMP documentation before declaring."
+    },
+    {
+      "id": "unity_ads",
+      "name": "Unity Ads",
+      "vendor": "Unity",
+      "status": "verified",
+      "package_prefixes": [
+        "com.unity3d.ads",
+        "com.unity3d.scar",
+        "com.unity3d.services.ads",
+        "com.unity3d.services.core",
+        "com.unity3d.services.banners",
+        "com.unity3d.services.store",
+        "com.unity3d.services.monetization"
+      ],
+      "vendor_purpose": "Advertising, analytics, app functionality and fraud prevention",
+      "suggested_purposes": [
+        "Advertising or marketing",
+        "Analytics",
+        "App functionality",
+        "Fraud prevention, security, and compliance"
+      ],
+      "sharing_note": "Vendor says the SDK collects AND shares every data type listed here, and that all of them are required (not optional).",
+      "data": [
+        {
+          "play_type": "Approximate location",
+          "condition": "automatic",
+          "detail": "Approximate location (vendor: collected and shared; precise location is not collected)",
+          "category": "Location"
+        },
+        {
+          "play_type": "User IDs",
+          "condition": "depends on usage",
+          "detail": "Vendor calls this 'personal identifiers' (purpose: app functionality). AuditAPK maps it to Play's User IDs; confirm.",
+          "category": "Personal info"
+        },
+        {
+          "play_type": "Purchase history",
+          "condition": "automatic",
+          "detail": "Purchase history (vendor: collected and shared)",
+          "category": "Financial info"
+        },
+        {
+          "play_type": "App interactions",
+          "condition": "automatic",
+          "detail": "Page views and taps during the ad itself, not during gameplay",
+          "category": "App activity"
+        },
+        {
+          "play_type": "Other actions",
+          "condition": "automatic",
+          "detail": "Other app activity: app usage times, used to measure retention and serve ads",
+          "category": "App activity"
+        },
+        {
+          "play_type": "Diagnostics",
+          "condition": "automatic",
+          "detail": "App diagnostics",
+          "category": "App info and performance"
+        },
+        {
+          "play_type": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "Device or other identifiers",
+          "category": "Device or other IDs"
+        }
+      ],
+      "source_url": "https://docs.unity.com/en-us/grow/ads/privacy/google-data-safety",
+      "last_verified": "2026-12-04",
+      "notes": "Covers the Unity Ads SDK only. The scanner cannot read the SDK version, so check yours."
+    },
+    {
+      "id": "appsflyer",
+      "name": "AppsFlyer",
+      "vendor": "AppsFlyer",
+      "status": "verified",
+      "package_prefixes": [
+        "com.appsflyer"
+      ],
+      "vendor_purpose": "Attribution, analytics and fraud prevention",
+      "suggested_purposes": [
+        "Analytics",
+        "Fraud prevention, security, and compliance"
+      ],
+      "sharing_note": "Vendor says it acts as a service provider, but sending data to third-party networks (postbacks, SRNs, audiences) counts as sharing.",
+      "data": [
+        {
+          "play_type": "Approximate location",
+          "condition": "automatic",
+          "detail": "IP address is received and mapped to a region or city",
+          "category": "Location"
+        },
+        {
+          "play_type": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "Google advertising ID (GAID) by default. Vendor says you can turn it off by removing the AD_ID permission and calling setDisableAdvertisingIdentifiers.",
+          "category": "Device or other IDs"
+        },
+        {
+          "play_type": "App interactions",
+          "condition": "depends on usage",
+          "detail": "App launches, which the vendor says may count as page views or other actions, plus any in-app events you configure",
+          "category": "App activity"
+        },
+        {
+          "play_type": "Purchase history",
+          "condition": "depends on usage",
+          "detail": "Only if you measure in-app purchases",
+          "category": "Financial info"
+        },
+        {
+          "play_type": "User IDs",
+          "condition": "depends on usage",
+          "detail": "Only if you send a customer user ID (CUID)",
+          "category": "Personal info"
+        },
+        {
+          "play_type": "Email address",
+          "condition": "depends on usage",
+          "detail": "Only if you send hashed emails",
+          "category": "Personal info"
+        },
+        {
+          "play_type": "Phone number",
+          "condition": "depends on usage",
+          "detail": "Only if you send hashed phone numbers",
+          "category": "Personal info"
+        },
+        {
+          "play_type": null,
+          "condition": "depends on usage",
+          "detail": "Launch time or battery level may be received for fraud detection. The vendor does not map this to a Play data type."
+        }
+      ],
+      "source_url": "https://support.appsflyer.com/hc/en-us/articles/4417197430289",
+      "last_verified": "2026-12-04",
+      "notes": "The vendor's table assumes default settings. Your own configuration can add or remove data."
+    },
+    {
+      "id": "ironsource",
+      "name": "ironSource / LevelPlay",
+      "vendor": "Unity (ironSource)",
+      "status": "verified",
+      "package_prefixes": [
+        "com.ironsource",
+        "com.unity3d.ironsourceads",
+        "com.unity3d.mediation"
+      ],
+      "vendor_purpose": "Ad mediation: analytics, fraud prevention, advertising",
+      "suggested_purposes": [
+        "Advertising or marketing",
+        "Analytics",
+        "Fraud prevention, security, and compliance"
+      ],
+      "sharing_note": "Vendor says the SDK collects AND shares approximate location, other actions (ad interactions) and device IDs. Diagnostics are collected but not shared.",
+      "data": [
+        {
+          "play_type": "Approximate location",
+          "condition": "automatic",
+          "detail": "Approximate location (collected and shared)",
+          "category": "Location"
+        },
+        {
+          "play_type": "Other actions",
+          "condition": "automatic",
+          "detail": "Interaction with ads (collected and shared)",
+          "category": "App activity"
+        },
+        {
+          "play_type": "Diagnostics",
+          "condition": "automatic",
+          "detail": "Diagnostics (collected, not shared)",
+          "category": "App info and performance"
+        },
+        {
+          "play_type": "Device or other IDs",
+          "condition": "automatic",
+          "detail": "Device or other IDs (collected and shared)",
+          "category": "Device or other IDs"
+        }
+      ],
+      "source_url": "https://docs.unity.com/ko-kr/grow/is-ads/legal-resources/google-data-safety-questionnaire",
+      "last_verified": "2026-12-04",
+      "notes": "Vendor marks all of these as required, not optional. Mediation adapters for other ad networks are separate SDKs with their own data."
     }
   ]
 }

@@ -5,8 +5,7 @@
 # Only the package prefix is used to spot them; what they collect is not claimed here.
 KNOWN_UNVERIFIED = [
     ("com.applovin.sdk", "AppLovin"), ("com.applovin.adview", "AppLovin"),
-    ("com.appsflyer", "AppsFlyer"), ("com.facebook.ads", "Meta Audience Network"),
-    ("com.unity3d.ads", "Unity Ads"), ("com.ironsource", "ironSource"),
+    ("com.facebook.ads", "Meta Audience Network"),
     ("com.vungle", "Vungle/Liftoff"), ("com.adjust.sdk", "Adjust"),
     ("com.mbridge", "Mintegral"), ("com.chartboost", "Chartboost"),
     ("com.fyber", "Fyber"), ("com.amazon.device.ads", "Amazon Ads"),

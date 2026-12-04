@@ -48,3 +48,24 @@ def test_health_connect_permissions_map_to_health_or_fitness():
     assert set(rows) == {"Health info", "Fitness info"}
     assert all(r["level"] == "low" for r in rows.values())     # permission only, never "likely collected"
     assert len(rows["Fitness info"]["evidence"]) == 2
+
+
+def test_ad_sdks_with_vendor_data_are_verified_and_not_flagged_unverified():
+    from dscan.analyze import match_sdks
+    kb = _load("sdk_kb.json")
+    pk = ["com.unity3d.ads", "com.appsflyer", "com.ironsource.mediationsdk", "com.applovin.sdk", "com.facebook.ads"]
+    matched, _ = match_sdks(pk, kb)
+    ids = {m["id"] for m in matched}
+    assert {"unity_ads", "appsflyer", "ironsource"} <= ids
+    assert all(m["entry"]["source_url"].startswith("https://") and m["entry"]["last_verified"] for m in matched)
+    r = fake()
+    r["dex"]["packages"] = pk
+    text = " ".join(x["text"] for x in find_risks(r, matched, [])) 
+    assert "AppLovin" in text and "Meta Audience Network" in text      # still unverified: no vendor mapping exists
+    assert "Unity Ads" not in text and "ironSource" not in text and "AppsFlyer" not in text
+
+
+def test_unity_and_ironsource_say_they_share_but_appsflyer_does_not_claim_it():
+    kb = {e["id"]: e for e in _load("sdk_kb.json")["sdks"]}
+    assert "AND shares" in kb["unity_ads"]["sharing_note"] and "AND shares" in kb["ironsource"]["sharing_note"]
+    assert "AND shares" not in kb["appsflyer"]["sharing_note"]
