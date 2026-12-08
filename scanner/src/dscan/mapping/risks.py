@@ -11,6 +11,11 @@ KNOWN_UNVERIFIED = [
     ("com.fyber", "Fyber"), ("com.amazon.device.ads", "Amazon Ads"),
     ("com.safedk", "SafeDK (AppLovin)"), ("com.bytedance.sdk", "Pangle"),
     ("com.inmobi", "InMobi"), ("com.mopub", "MoPub"),
+    ("com.smaato", "Smaato"), ("net.pubnative", "PubNative/HyBid"), ("io.bidmachine", "BidMachine"),
+    ("com.hyprmx", "HyprMX"), ("com.qq.e", "Tencent GDT"), ("com.tapjoy", "Tapjoy"),
+    ("com.moloco", "Moloco"), ("com.startapp", "Start.io"), ("com.yandex.mobile.ads", "Yandex Ads"),
+    ("com.kochava", "Kochava"), ("io.branch", "Branch"), ("com.singular", "Singular"),
+    ("io.appmetrica", "AppMetrica"), ("com.yandex.metrica", "AppMetrica"),
 ]
 
 

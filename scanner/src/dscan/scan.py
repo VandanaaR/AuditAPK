@@ -5,12 +5,14 @@ import os
 import re
 import zipfile
 
-from .axml import parse_manifest
+from .axml import parse_manifest, parse_manifest_proto
 from .dex import Dex
 from .analyze import analyze
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
-DEX_NAME = re.compile(r"^classes\d*\.dex$")
+DEX_NAME = re.compile(r"^(?:[^/]+/dex/)?classes\d*\.dex$")      # APK root, or <module>/dex/ in an AAB
+AAB_MANIFEST = re.compile(r"^[^/]+/manifest/AndroidManifest\.xml$")
+NATIVE_LIB = re.compile(r"^(?:[^/]+/)?lib/([^/]+)/([^/]+\.so)$")
 URL_RE = re.compile(r"^https?://[\w.-]+(:\d+)?(/\S*)?$")
 MAX_URLS = 200
 
@@ -25,39 +27,47 @@ def load_json(name):
 
 
 def _open_apk(path):
-    if path.lower().endswith(".aab"):
-        raise ScanError("AAB files are not supported yet. Upload an APK "
-                        "(bundletool can convert an AAB to a universal APK).")
     try:
         z = zipfile.ZipFile(path)
     except zipfile.BadZipFile:
-        raise ScanError("This file is not a valid APK (not a zip archive).")
-    if "AndroidManifest.xml" not in z.namelist():
-        raise ScanError("No AndroidManifest.xml found. This is not an Android APK.")
+        raise ScanError("This file is not a valid APK or AAB (not a zip archive).")
+    names = z.namelist()
+    if "AndroidManifest.xml" not in names and "base/manifest/AndroidManifest.xml" not in names:
+        raise ScanError("No AndroidManifest.xml found. This is not an Android APK or AAB.")
     return z
 
 
 def _manifest_facts(z):
+    names = z.namelist()
     try:
-        elements = parse_manifest(z.read("AndroidManifest.xml"))
+        if "AndroidManifest.xml" in names:
+            parsed = [parse_manifest(z.read("AndroidManifest.xml"))]
+        else:                                           # .aab: base module first, then feature modules
+            mans = ["base/manifest/AndroidManifest.xml"] + sorted(
+                n for n in names if AAB_MANIFEST.match(n) and not n.startswith("base/"))
+            parsed = [parse_manifest_proto(z.read(n)) for n in mans if n in names]
     except Exception:
         raise ScanError("Could not read the app manifest. The file may be damaged or protected.")
     root, app, sdk = {}, {}, {}
     perms, comps = [], collections.defaultdict(list)
     svc_perms = set()
-    for tag, a in elements:
-        if tag == "manifest":
-            root = a
-        elif tag == "application":
-            app = a
-        elif tag == "uses-sdk":
-            sdk = a
-        elif tag in ("uses-permission", "uses-permission-sdk-23") and a.get("name"):
-            perms.append(a["name"])
-        elif tag in ("activity", "service", "receiver", "provider") and a.get("name"):
-            comps[tag].append(a["name"])
-            if tag == "service" and a.get("permission"):
-                svc_perms.add(a["permission"])
+    for i, elements in enumerate(parsed):
+        for tag, a in elements:
+            if i == 0 and tag == "manifest":
+                root = a
+            elif i == 0 and tag == "application":
+                app = a
+            elif i == 0 and tag == "uses-sdk":
+                sdk = a
+            elif tag in ("uses-permission", "uses-permission-sdk-23") and a.get("name"):
+                perms.append(a["name"])
+            elif tag in ("activity", "service", "receiver", "provider") and a.get("name"):
+                name = a["name"]
+                if name.startswith(".") and root.get("package"):
+                    name = root["package"] + name
+                comps[tag].append(name)
+                if tag == "service" and a.get("permission"):
+                    svc_perms.add(a["permission"])
     return root, app, sdk, sorted(set(perms)), dict(comps), sorted(svc_perms)
 
 
@@ -132,10 +142,10 @@ def run_scan(path):
         root, app, sdk, perms, comps, svc_perms = _manifest_facts(z)
         package = root.get("package", "")
         dex = _dex_facts(z, package, load_json("api_map.json"))
-        native = sorted({n.split("/")[1] for n in z.namelist()
-                         if n.startswith("lib/") and n.endswith(".so") and n.count("/") >= 2})
-        native_libs = sorted({os.path.basename(n) for n in z.namelist()
-                              if n.startswith("lib/") and n.endswith(".so")})
+        hits = [NATIVE_LIB.match(n) for n in z.namelist()]
+        native = sorted({m.group(1) for m in hits if m})
+        native_libs = sorted({m.group(2) for m in hits if m})
+        is_bundle = "AndroidManifest.xml" not in z.namelist()
     result = {
         "package": package,
         "version_name": root.get("versionName", ""),
@@ -146,6 +156,7 @@ def run_scan(path):
         "components": comps,
         "service_permissions": svc_perms,
         "dex": dex,
+        "format": "aab" if is_bundle else "apk",
         "native_abis": native,
         "native_libs": native_libs,
         "network": {

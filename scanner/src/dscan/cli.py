@@ -8,10 +8,15 @@ from .scan import ScanError, run_scan
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="dscan", description="Scan an Android APK.")
-    ap.add_argument("path", help="path to an .apk file")
+    ap.add_argument("path", help="path to an .apk or .aab file")
     ap.add_argument("--out", default="report.json", help="where to write the JSON (default report.json)")
     ap.add_argument("--md", help="also write a Markdown report to this path")
     args = ap.parse_args(argv)
+    import os
+    if not os.path.isfile(args.path):
+        print(f"error: file not found: {args.path}\nCheck the path. For an .aab, build it first "
+              "(Android Studio: Build > Build Bundle(s) / APK(s), or gradlew bundleDebug).", file=sys.stderr)
+        return 2
     try:
         result = run_scan(args.path)
     except ScanError as e:

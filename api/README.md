@@ -41,3 +41,8 @@ stored or shown. The result is a list of differences to review, not a verdict.
 
 On a report, "Download shareable page" saves one self-contained HTML file (no scripts, no links back to this
 server) that you can email or open on any computer.
+
+## Accepted files
+
+`.apk`, `.xapk`, `.apks` (the base app is extracted; split files are ignored) and `.aab`.
+Uploads are deleted as soon as the scan ends, even on errors.

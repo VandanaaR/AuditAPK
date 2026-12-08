@@ -110,14 +110,14 @@ def _base_apk_from_bundle(path, out_dir):
 def scan_bytes(filename, data):
     """Save the upload to a private temp dir, scan it, and always delete it. Returns the result."""
     ext = os.path.splitext(filename.lower())[1]
-    if ext not in (".apk", ".xapk", ".apks"):
-        raise ScanError("Please upload an .apk, .xapk or .apks file. AAB files are not supported yet.")
+    if ext not in (".apk", ".xapk", ".apks", ".aab"):
+        raise ScanError("Please upload an .apk, .xapk, .apks or .aab file.")
     tmp = tempfile.mkdtemp(prefix="auditapk-")
     try:
         path = os.path.join(tmp, uuid.uuid4().hex + ext)
         with open(path, "wb") as f:
             f.write(data)
-        if ext != ".apk":
+        if ext in (".xapk", ".apks"):
             path = _base_apk_from_bundle(path, tmp)
         with SCAN_LOCK:
             return run_scan(path)

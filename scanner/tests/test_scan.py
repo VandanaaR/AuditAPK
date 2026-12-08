@@ -26,7 +26,7 @@ def test_rejects_zip_without_manifest(tmp_path):
         run_scan(str(p))
 
 
-def test_rejects_aab(tmp_path):
+def test_rejects_a_non_zip_aab(tmp_path):
     p = tmp_path / "x.aab"
     p.write_bytes(b"x")
     with pytest.raises(ScanError):

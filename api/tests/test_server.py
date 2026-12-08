@@ -240,3 +240,23 @@ def test_bad_bundles_are_rejected_cleanly(srv):
         status, _, page = request(srv, "POST", "/scan", body, hdr)
         assert status == 422
     assert leftover_temp_dirs() == before
+
+
+@pytest.mark.skipif(not os.path.exists(DEBUG), reason="app-debug.apk fixture missing")
+def test_aab_is_accepted_and_scanned(srv):
+    import io, sys, zipfile
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scanner", "tests"))
+    from test_aab import manifest_bytes
+    buf = io.BytesIO()
+    with zipfile.ZipFile(DEBUG) as apk, zipfile.ZipFile(buf, "w") as aab:
+        aab.writestr("base/manifest/AndroidManifest.xml", manifest_bytes())
+        for n in apk.namelist():
+            if n.endswith(".dex"):
+                aab.writestr("base/dex/" + os.path.basename(n), apk.read(n))
+    before = leftover_temp_dirs()
+    body, hdr = multipart("app.aab", buf.getvalue())
+    status, h, _ = request(srv, "POST", "/scan", body, hdr)
+    assert status == 303
+    st, _, js = request(srv, "GET", h["Location"] + ".json")
+    assert json.loads(js)["package"] == "com.example.bundle"
+    assert leftover_temp_dirs() == before
